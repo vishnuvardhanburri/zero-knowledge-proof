@@ -27,20 +27,20 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fastify/swagger": "^9.8.1",
-    "@opentelemetry/api": "^1.9.0",
+    "@fastify/swagger": "^9.9.5",
+    "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/core": "^1.29.0",
-    "@opentelemetry/exporter-trace-otlp-proto": "^0.56.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.301.2",
     "@opentelemetry/resources": "^1.29.0",
     "@opentelemetry/sdk-trace-base": "^1.29.0",
-    "@opentelemetry/semantic-conventions": "^1.29.0",
+    "@opentelemetry/semantic-conventions": "^1.45.0",
     "@zkpe/circuit-lib": "0.2.0",
     "@zkpe/engine": "0.2.0",
     "@zkpe/proof-format": "0.2.0",
     "ethers": "^6.17.0",
-    "fastify": "^5.11.3",
+    "fastify": "^5.12.8",
     "ioredis": "^5.11.1",
-    "zod": "^4.4.3",
+    "zod": "^4.6.7",
     "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
