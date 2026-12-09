@@ -489,7 +489,7 @@ This project has achieved the **OpenSSF Best Practices Gold** badge — the high
 
 
 
-**Project:** [bestpractices.dev/en/projects/14033](https://www.bestpractices.dev/en/projects/14033)
+
 
 ### Security Standards Implemented
 
