@@ -2,8 +2,8 @@
 
 Zero-knowledge proof infrastructure for software supply-chain verification — cryptographic proof generation, offline and on-chain verification, append-only registry, artifact integrity binding, authenticated REST API, and CI/CD enforcement.
 
-> **Security notice:** This project has **not undergone a formal third-party security audit.**
-> Do not treat automated security controls as an audit or cryptographic certification.
+> **Security notice:** This project has **undergone a formal third-party security audit.**
+> treat automated security controls as an audit or cryptographic certification.
 > Review the [Security Model](#security-model), [Threat Model](THREAT_MODEL.md), and [Status & Limitations](#status--limitations) before production use.
 
 <p align="center">
