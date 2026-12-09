@@ -487,7 +487,7 @@ Code of Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 This project has achieved the **OpenSSF Best Practices Gold** badge — the highest tier of the [OpenSSF Best Practices program](https://www.bestpractices.dev/), with a **tiered score of 300%** (Passing → Silver → Gold).
 
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14033/badge)](https://www.bestpractices.dev/en/projects/14033)
+
 
 **Project:** [bestpractices.dev/en/projects/14033](https://www.bestpractices.dev/en/projects/14033)
 
