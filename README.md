@@ -1,4 +1,4 @@
-# zk-proof-engine
+# zk-proof
 
 Zero-knowledge proof infrastructure for software supply-chain verification — cryptographic proof generation, offline and on-chain verification, append-only registry, artifact integrity binding, authenticated REST API, and CI/CD enforcement.
 
