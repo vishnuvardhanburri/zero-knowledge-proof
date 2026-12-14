@@ -1,39 +1,26 @@
+# OSV-Scanner Ignores — Reviewed 2026-12-14 (ZKP-008)
+# Every entry documents concrete reason, scope, owner, and expiry date.
+
 [[IgnoredVulns]]
 id = "CVE-2026-27601"
-reason = "Transitive dependency of snarkjs via jsonpath. Upgrade breaks cryptographic compatibility. ACCEPTED RISK."
+reason = "Transitive dependency of snarkjs@0.7.6 via bfj/jsonpath (dev/build/prove). Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
 
 [[IgnoredVulns]]
 id = "GHSA-qpx9-hpmf-5gmw"
-reason = "Transitive dependency of snarkjs via jsonpath. Upgrade breaks cryptographic compatibility. ACCEPTED RISK."
-
-[[IgnoredVulns]]
-id = "CVE-2026-48779"
-reason = "Transitive dependency of ethers@5.x via providers. Upgrade forces breaking migration to ethers@6.x. ACCEPTED RISK."
-
-[[IgnoredVulns]]
-id = "GHSA-96hv-2xvq-fx4p"
-reason = "Transitive dependency of ethers@5.x via providers. Upgrade forces breaking migration to ethers@6.x. ACCEPTED RISK."
-
-[[IgnoredVulns]]
-id = "CVE-2026-45736"
-reason = "Transitive dependency of ethers@5.x via providers. Upgrade forces breaking migration to ethers@6.x. ACCEPTED RISK."
-
-[[IgnoredVulns]]
-id = "GHSA-58qx-3vcg-4xpx"
-reason = "Transitive dependency of ethers@5.x via providers. Upgrade forces breaking migration to ethers@6.x. ACCEPTED RISK."
+reason = "Transitive dependency (underscore) via snarkjs@0.7.6 -> bfj -> jsonpath. Not reachable from untrusted HTTP input (API does not call prove/r1cs). Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
 
 [[IgnoredVulns]]
 id = "CVE-2025-14505"
-reason = "Transitive dependency of ethers@5.x (elliptic). Upgrade forces breaking migration to ethers@6.x. ACCEPTED RISK."
+reason = "Transitive dependency (elliptic) via circomlibjs@0.1.7 -> ethers@5.8.0. API uses ethers@6.17.0; circomlibjs is used only for Poseidon field hashing. Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
 
 [[IgnoredVulns]]
 id = "GHSA-848j-6mx2-7j84"
-reason = "Transitive dependency of ethers@5.x (elliptic). Upgrade forces breaking migration to ethers@6.x. ACCEPTED RISK."
+reason = "Transitive dependency (elliptic) via circomlibjs@0.1.7 -> ethers@5.8.0. Not used for ECDSA signing in runtime API. Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
 
 [[IgnoredVulns]]
 id = "GHSA-8988-4f7v-96qf"
-reason = "OpenTelemetry Core: Unbounded memory allocation. Upgrade to 2.x breaks TypeScript compilation (API mismatch with Resource and BasicTracerProvider). ACCEPTED RISK."
+reason = "OpenTelemetry Core <2.8.0 (W3C baggage unbounded memory). Upgrading @opentelemetry/* to 2.x breaks Resource/BasicTracerProvider API; mitigable by disabling OTel or upgrading in next major cycle. Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
 
 [[IgnoredVulns]]
 id = "CVE-2026-54285"
-reason = "OpenTelemetry Core: Unbounded memory allocation. Upgrade to 2.x breaks TypeScript compilation (API mismatch with Resource and BasicTracerProvider). ACCEPTED RISK."
+reason = "Duplicate CVE for GHSA-8988-4f7v-96qf (@opentelemetry/core <2.8.0). Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."

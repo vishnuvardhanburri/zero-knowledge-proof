@@ -16,6 +16,7 @@ import { BUILD_DIR, assertCircomVersion, circomBin, circomlibDir, log, run } fro
 const defs = [
   { id: 'poseidon-preimage', file: 'poseidon-preimage.circom', base: 'poseidon-preimage' },
   { id: 'merkle-inclusion', file: 'merkle-inclusion.circom', base: 'merkle-inclusion' },
+  { id: 'claim-auth', file: 'claim-auth.circom', base: 'claim-auth' },
 ];
 
 for (const dir of [BUILD_DIR]) {

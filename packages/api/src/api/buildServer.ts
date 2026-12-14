@@ -120,6 +120,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   // ---------- security (single decision point) ----------
   const authenticator = new Authenticator(deps.secrets, deps.nonces, deps.clock, deps.config.authTtlSeconds * 1000);
+  const idempotencyPolicy = new IdempotencyPolicy(deps.idempotencyStore, deps.config.idempotencyTtlMs);
   const rateLimiter = new RateLimiter(
     new TokenBucket({
       capacity: deps.config.rateCapacity,
@@ -309,15 +310,15 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         throw new DomainError('VALIDATION', { detail: 'missing or malformed Idempotency-Key header' });
       }
       const submission = parseSubmission(req.body);
-      const policy = new IdempotencyPolicy(deps.idempotencyStore, deps.config.idempotencyTtlMs);
-      const keyHash = policy.keyHash(idemKey);
-      const payloadHash = policy.payloadHash(submission);
-      return policy.exclusive(keyHash, async () => {
-        const replay = await policy.replay(keyHash, payloadHash);
+      const ctx = execCtx(req);
+      const keyHash = idempotencyPolicy.keyHash(idemKey, ctx.tenantId);
+      const payloadHash = idempotencyPolicy.payloadHash(submission);
+      return idempotencyPolicy.exclusive(keyHash, async () => {
+        const replay = await idempotencyPolicy.replay(keyHash, payloadHash);
         if (replay) return replay.result;
-        const result = await registerUseCase.register(submission, execCtx(req));
+        const result = await registerUseCase.register(submission, ctx);
         const response = { verified: true, ...result };
-        await policy.store(keyHash, payloadHash, response);
+        await idempotencyPolicy.store(keyHash, payloadHash, response);
         return response;
       });
     },

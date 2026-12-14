@@ -1,0 +1,56 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  api-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      ZK_HOST: 0.0.0.0
+      ZK_PORT: "3000"
+      ZK_MULTI_INSTANCE: "true"
+      ZK_REDIS_URL: redis://redis:6379
+      ZK_SIGNING_SECRET: ${ZK_SIGNING_SECRET:?set ZK_SIGNING_SECRET}
+      ZK_SECRETS_JSON: ${ZK_SECRETS_JSON:?set ZK_SECRETS_JSON}
+      ZK_CORS_ORIGINS: ${ZK_CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3001:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  api-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      ZK_HOST: 0.0.0.0
+      ZK_PORT: "3000"
+      ZK_MULTI_INSTANCE: "true"
+      ZK_REDIS_URL: redis://redis:6379
+      ZK_SIGNING_SECRET: ${ZK_SIGNING_SECRET:?set ZK_SIGNING_SECRET}
+      ZK_SECRETS_JSON: ${ZK_SECRETS_JSON:?set ZK_SECRETS_JSON}
+      ZK_CORS_ORIGINS: ${ZK_CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "3002:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

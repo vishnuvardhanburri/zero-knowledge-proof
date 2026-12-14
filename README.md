@@ -2,8 +2,8 @@
 
 Zero-knowledge proof infrastructure for software supply-chain verification — cryptographic proof generation, offline and on-chain verification, append-only registry, artifact integrity binding, authenticated REST API, and CI/CD enforcement.
 
-> **Security notice:** This project has **undergone a formal third-party security audit.**
-> treat automated security controls as an audit or cryptographic certification.
+> **Security notice:** This project has **not undergone a formal independent third-party security audit.**
+> Do not treat automated security controls or internal reviews as an external audit or cryptographic certification.
 > Review the [Security Model](#security-model), [Threat Model](THREAT_MODEL.md), and [Status & Limitations](#status--limitations) before production use.
 
 <p align="center">
@@ -153,25 +153,27 @@ Automated controls provide continuous assurance; they are **not a substitute for
 
 ```bash
 # 1. Clone and install
-git clone https://github.com/vishnuvardhanburri/zk-proof-engine.git
-cd zk-proof-engine
+git clone --recurse-submodules https://github.com/vishnuvardhanburri/zero-knowledge-proof.git
+cd zero-knowledge-proof
 npm ci
 npm run build
 
-# 2. Start a local Ethereum node (new terminal)
-npm run dev:anvil
+# 2. Generate dev PTau (required for keygen & integration tests)
+npm run build:ptau -w @zkpe/circuit-lib
 
-# 3. Deploy registry contract (new terminal)
-npm run dev:deploy
+# 3. Start a local Ethereum node (new terminal)
+anvil
 
-# 4. Start the API server (new terminal)
-npm run dev:api
+# 4. Deploy registry contract (new terminal)
+cd contracts && forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
 
-# 5. Generate and verify a proof
-cd packages/cli
-npm run zk -- prove poseidon-preimage '{"preimage":"12345"}'
-npm run zk -- register ./proof.json --idempotency-key "$(uuidgen)"
-npm run zk -- status ./proof.json
+# 5. Start the API server (new terminal, set ZK_API_KEYS and ZK_REDIS_URL as needed)
+node packages/api/dist/index.js
+
+# 6. Generate and verify a proof using CLI
+node packages/cli/dist/cli.js new poseidon-preimage ./my-proof
+node packages/cli/dist/cli.js prove poseidon-preimage ./my-proof/inputs.json --out ./my-proof/proof.json
+node packages/cli/dist/cli.js verify ./my-proof/proof.json --offline
 ```
 
 ---

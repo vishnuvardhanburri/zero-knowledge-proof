@@ -53,6 +53,8 @@ export const groth16Proofs = {
     pi_a: g1Point,
     pi_b: g2Point,
     pi_c: g1Point,
+    protocol: { type: 'string', enum: ['groth16'] },
+    curve: { type: 'string', enum: ['bn128', 'bn254'] },
   },
 } as const;
 
@@ -158,7 +160,25 @@ export const auditListResponse = {
   type: 'object',
   required: ['entries'],
   properties: {
-    entries: { type: 'array', items: { type: 'object' } },
+    entries: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'at', 'actor', 'tenantId', 'action', 'resource', 'outcome', 'requestId'],
+        properties: {
+          id: { type: 'string' },
+          at: { type: 'string' },
+          actor: { type: 'string' },
+          tenantId: { type: 'string' },
+          action: { type: 'string' },
+          resource: { type: 'string' },
+          outcome: { type: 'string' },
+          detail: { type: 'object', additionalProperties: true },
+          ip: { type: 'string' },
+          requestId: { type: 'string' },
+        },
+      },
+    },
   },
 } as const;
 

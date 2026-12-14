@@ -1,0 +1,12 @@
+.git
+node_modules
+packages/*/node_modules
+packages/*/dist
+contracts/out
+contracts/cache
+contracts/lib
+packages/circuit-lib/build/*.ptau
+reports
+.env
+.env.*
+*.log

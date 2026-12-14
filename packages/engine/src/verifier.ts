@@ -8,6 +8,7 @@
 
 import * as snarkjs from 'snarkjs';
 import type { Fr, Groth16Proof } from '@zkpe/proof-format';
+import { assertSecureVerificationKey } from '@zkpe/circuit-lib';
 import type { Circuit } from './circuit.js';
 import type { TaskRecord } from './task.js';
 import { hashTaskInputs, runTask } from './task.js';
@@ -20,6 +21,18 @@ export interface VerifyResult {
 }
 
 /**
+ * Circuit-specific semantic predicate enforcement (ZKP-002):
+ * For `merkle-inclusion`, publicSignals = [rootPub, isZero].
+ * Both the circuit AND downstream verifiers must require isZero === '1'.
+ */
+function satisfiesCircuitPredicate(circuitId: string, publicSignals: readonly Fr[]): boolean {
+  if (circuitId === 'merkle-inclusion') {
+    return publicSignals.length === 2 && publicSignals[1] === '1';
+  }
+  return true;
+}
+
+/**
  * Verify `proof` against `publicSignals` using the circuit's certified vk.
  * `publicSignals` must be the exact canonical list the proof was generated
  * for (snarkjs fullProve output).
@@ -29,15 +42,21 @@ export async function verify(
   publicSignals: readonly Fr[],
   proof: Groth16Proof,
 ): Promise<VerifyResult> {
+  const vk = circuit.verificationKey;
+  assertSecureVerificationKey(vk, `${circuit.def.id} verification key`);
+
   const inputHash = hashTaskInputs({
     circuitId: circuit.def.id,
     publicSignals,
     proof,
   });
 
-  const { result, task } = await runTask('verify', circuit, inputHash, () =>
-    snarkjs.groth16.verify(circuit.verificationKey, [...publicSignals], proof),
-  );
+  const { result, task } = await runTask('verify', circuit, inputHash, async () => {
+    if (!satisfiesCircuitPredicate(circuit.def.id, publicSignals)) {
+      return false;
+    }
+    return snarkjs.groth16.verify(vk, [...publicSignals], proof);
+  });
 
   if (task.status === 'failed') {
     throw new Error(`verify failed: ${task.error}`);

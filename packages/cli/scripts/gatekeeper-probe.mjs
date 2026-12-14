@@ -41,6 +41,12 @@ function parseArgs(argv) {
     rpcUrl: undefined,
     registry: undefined,
     maxAge: 0,
+    requireOnChain: false,
+    requireContext: false,
+    repo: undefined,
+    commitSha: undefined,
+    releaseDigest: undefined,
+    sbomDigest: undefined,
     jsonReport: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -79,6 +85,24 @@ function parseArgs(argv) {
       case '--max-age':
         flags.maxAge = Number(argv[++i]);
         break;
+      case '--require-on-chain':
+        flags.requireOnChain = true;
+        break;
+      case '--require-context':
+        flags.requireContext = true;
+        break;
+      case '--repo':
+        flags.repo = argv[++i];
+        break;
+      case '--commit-sha':
+        flags.commitSha = argv[++i];
+        break;
+      case '--release-digest':
+        flags.releaseDigest = argv[++i];
+        break;
+      case '--sbom-digest':
+        flags.sbomDigest = argv[++i];
+        break;
       case '--json-report':
         flags.jsonReport = true;
         break;
@@ -114,6 +138,15 @@ async function main() {
     flags.rpcUrl && flags.registry
       ? { rpcUrl: flags.rpcUrl, proxy: flags.registry, maxAge: flags.maxAge }
       : undefined;
+  const expectedContext =
+    flags.repo || flags.commitSha || flags.releaseDigest || flags.sbomDigest
+      ? {
+          repository: flags.repo,
+          commitSha: flags.commitSha,
+          releaseDigest: flags.releaseDigest,
+          sbomDigest: flags.sbomDigest,
+        }
+      : undefined;
   const { verified, report } = await runGate(
     {
       envelopeFile: flags.envelope,
@@ -123,6 +156,9 @@ async function main() {
       vkAllowlist: flags.allowlist,
       artifactDir: flags.artifactDir,
       requireArtifactHash: !flags.skipArtifactHash,
+      requireOnChain: flags.requireOnChain,
+      requireContext: flags.requireContext,
+      expectedContext,
       registry,
     },
     {},

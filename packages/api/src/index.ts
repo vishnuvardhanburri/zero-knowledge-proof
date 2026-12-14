@@ -3,7 +3,7 @@
  * Fails fast on invalid config (before any listener binds).
  */
 
-import { parseConfig, ConfigError } from './config.js';
+import { parseConfig, ConfigError, type Config } from './config.js';
 import { initTelemetry, ApiTracer, NoopTracer, traceContextFromHeaders } from './telemetry/telemetry.js';
 import { EnvSecretStore } from './infrastructure/auth/EnvSecretStore.js';
 import { NonceStore } from './infrastructure/auth/NonceStore.js';
@@ -17,13 +17,32 @@ import { EngineAdapter } from './infrastructure/engine/EngineAdapter.js';
 import { RegistryAdapter } from './infrastructure/contracts/RegistryAdapter.js';
 import { buildServer } from './api/buildServer.js';
 
+export function createBackingStores(
+  config: Pick<Config, 'redisUrl'>,
+  redisFactory: (url: string) => Redis = (url) => new Redis(url),
+): {
+  redisClient: Redis | null;
+  nonces: RedisNonceStore | NonceStore;
+  idempotencyStore: RedisIdempotencyStore | InMemoryIdempotencyStore;
+} {
+  if (config.redisUrl) {
+    const redisClient = redisFactory(config.redisUrl);
+    return {
+      redisClient,
+      nonces: new RedisNonceStore(redisClient),
+      idempotencyStore: new RedisIdempotencyStore(redisClient),
+    };
+  }
+  return {
+    redisClient: null,
+    nonces: new NonceStore(),
+    idempotencyStore: new InMemoryIdempotencyStore(),
+  };
+}
+
 export async function main(argv: string[], env: NodeJS.ProcessEnv): Promise<void> {
   const config = parseConfig(env);
-
-  let redisClient: Redis | null = null;
-  if (config.redisUrl) {
-    redisClient = new Redis(config.redisUrl);
-  }
+  const { nonces, idempotencyStore } = createBackingStores(config);
 
   initTelemetry({
     serviceName: 'zkp-engine-api',
@@ -56,8 +75,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv): Promise<void
     registryRead: registry,
     registryWrite: registry?.hasWrite() ? registry.writer() : null,
     secrets,
-    nonces: redisClient ? new RedisNonceStore(redisClient) : new NonceStore(),
-    idempotencyStore: redisClient ? new RedisIdempotencyStore(redisClient) : new InMemoryIdempotencyStore(),
+    nonces,
+    idempotencyStore,
     audit,
     metrics,
     clock: { nowMs: () => Date.now() },

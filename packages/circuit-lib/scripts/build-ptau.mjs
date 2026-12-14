@@ -1,17 +1,17 @@
 /**
- * Deterministic dev PTau (power 16, BN254) for key generation (ADR-0008 dev
- * regime: "weak-PTau, hash-verified").
+ * Dev PTau (power 16, BN254) for local development/testing key generation.
  *
- * Generation steps mirror `snarkjs powersoftau`:
- *   1. `new bn254 16`          — random start (never shared with prod)
- *   2. `beacon <fixed-hex> 10` — fixed public beacon makes the file
- *                                deterministic; anyone can reproduce it
- *   3. `verify` + `prepare phase2` — finalize into the phase-2-ready file
+ * NOTE (ZKP-009): `snarkjs powersoftau new` generates fresh random tau entropy
+ * on every invocation, so regenerating from scratch produces a different file
+ * and SHA-256 each time (the beacon step adds public randomness on top, it
+ * does NOT make `powersoftau new` deterministic).
  *
- * The resulting digest is recorded in `build/ptau16_dev.ptau.sha256`; every
- * keygen run re-verifies it, so key material is reproducible across machines
- * (acceptance: "artifact hashes reproduced in 2 runs").
+ * For reproducible CI/team dev builds, either:
+ *   - Set `PTAU_URL` + `PTAU_SHA256` to fetch an immutable pinned PTau, OR
+ *   - Run `build:ptau` locally, which records the generated digest into
+ *     `build/ptau16_dev.ptau.sha256` and skips regeneration when intact.
  *
+ * DEV-ONLY key material: never use for production.
  * Usage: `node scripts/build-ptau.mjs`
  */
 
@@ -21,10 +21,7 @@ import { createHash } from 'node:crypto';
 import { BUILD_DIR, PTAU_DIR, PTAU_FILE, PTAU_SUMS, log, run } from './common.mjs';
 import { createRequire } from 'node:module';
 
-// Fixed public beacon (64 hex chars, NO 0x prefix — snarkjs rejects the
-// prefix). This is a DEV-ONLY beacon; it is not entropy — the file is
-// reproducible by design. Prod PTau is out of scope (DEBT-1) and must never
-// reuse this beacon.
+// Fixed public beacon (64 hex chars, NO 0x prefix). DEV-ONLY.
 const BEACON_HEX = '112f4cc6830ef4d0a8541d56177c4aa4b64befc8ca91aa5e2b5cea53878e1719';
 
 function snarkjsCli() {

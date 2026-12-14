@@ -9,6 +9,7 @@
  * surfaced typed, never swallowed.
  */
 
+import { randomUUID } from 'node:crypto';
 import { canonicalString, hmacSha256Hex, type RequestLike } from './application/auth.js';
 
 export interface ApiClientConfig {
@@ -81,7 +82,7 @@ export async function signedFetch(
   opts: { query?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<unknown> {
   const nowMs = cfg.nowMs ?? Date.now;
-  const nonce = `${nowMs()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  const nonce = randomUUID();
   const timestamp = new Date(nowMs()).toISOString();
 
   const authHeaders: RequestLike['headers'] = {

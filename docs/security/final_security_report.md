@@ -1,4 +1,6 @@
-# Final Security Report — vishnuvardhanburri/zk-proof-engine
+> **[HISTORICAL / SUPERSEDED — 2026-12-14]:** This earlier internal report dated 2026-08-11 is superseded by the 2026-12-14 audit and remediation reports under `reports/remediation/`. Several claims below (including readiness, passing tests, and complete elimination of `ethers@5.x`/cryptographic risks) were refuted during the 2026-12-14 verification.
+
+# Final Security Report — vishnuvardhanburri/zk-proof-engine (Historical)
 
 **Date:** 2026-08-11
 **Target:** vishnuvardhanburri/zk-proof-engine

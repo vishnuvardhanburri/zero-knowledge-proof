@@ -24,8 +24,16 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { buildPoseidonReference } from 'circomlibjs';
 import { getCircuitDefinition, loadManifest, computeVkHash } from '@zkpe/circuit-lib';
-import { canonicalize, proofAnchorFromEnvelope, publicInputHash, validateEnvelope } from '@zkpe/proof-format';
+import {
+  BN254_SCALAR_FIELD_ORDER,
+  canonicalize,
+  computeReleaseContextHash,
+  proofAnchorFromEnvelope,
+  publicInputHash,
+  validateEnvelope,
+} from '@zkpe/proof-format';
 import { verifyEnvelope } from '@zkpe/keys';
 import { verify as engineVerify, Circuit } from '@zkpe/engine';
 
@@ -164,6 +172,12 @@ export async function runGate(opts, deps = {}) {
   }
 
   // 5. cryptographic proof verification against the certified vk
+  if (circuitId === 'merkle-inclusion') {
+    const isMember = Array.isArray(envelope.publicInputs) &&
+      envelope.publicInputs.length === 2 &&
+      envelope.publicInputs[1] === '1';
+    check('merkle-membership', isMember, isMember ? 'isZero == 1' : 'merkle-inclusion publicInputs[1] (isZero) must be "1"');
+  }
   try {
     const circuit = await (deps.loadCircuit ?? Circuit.load)(circuitId);
     const { valid } = await (deps.engineVerify ?? engineVerify)(circuit, envelope.publicInputs, envelope.proof);
@@ -187,7 +201,70 @@ export async function runGate(opts, deps = {}) {
     check('signature', false, 'no trusted verification key supplied (gate is fail-closed)');
   }
 
-  // 7. on-chain enforcement
+  // 7. release context binding (ZKP-006)
+  if (opts.requireContext || opts.expectedContext) {
+    const exp = opts.expectedContext;
+    if (!exp || !exp.repository || !exp.commitSha || !exp.releaseDigest || !exp.sbomDigest) {
+      check('release-context', false, 'expected release context configuration missing (fail-closed)');
+    } else if (!manifest) {
+      check('release-context', false, 'cannot verify release context without certified manifest');
+    } else {
+      const fullCtx = {
+        repository: exp.repository,
+        commitSha: exp.commitSha,
+        releaseDigest: exp.releaseDigest,
+        sbomDigest: exp.sbomDigest,
+        circuitId,
+        circuitVersion: manifest.circuitVersion,
+        vkHash: manifest.artifacts.vk.vkHash,
+        artifactHash: artifactHashFromManifest(manifest),
+      };
+      const expectedHash = computeReleaseContextHash(fullCtx);
+      const rc = envelope.releaseContext;
+      const fieldsMatch =
+        rc != null &&
+        typeof rc === 'object' &&
+        rc.repository === fullCtx.repository &&
+        rc.commitSha === fullCtx.commitSha &&
+        rc.releaseDigest === fullCtx.releaseDigest &&
+        rc.sbomDigest === fullCtx.sbomDigest &&
+        rc.circuitId === fullCtx.circuitId &&
+        rc.circuitVersion === fullCtx.circuitVersion &&
+        String(rc.vkHash).toLowerCase() === fullCtx.vkHash.toLowerCase() &&
+        String(rc.artifactHash).toLowerCase() === fullCtx.artifactHash.toLowerCase() &&
+        String(envelope.releaseContextHash ?? '').toLowerCase() === expectedHash.toLowerCase();
+
+      if (!fieldsMatch) {
+        check(
+          'release-context',
+          false,
+          `envelope releaseContext/releaseContextHash does not match expected context (${expectedHash})`,
+        );
+      } else if (circuitId === 'poseidon-preimage' && opts.bindContextToPoseidon !== false) {
+        const contextField = BigInt(expectedHash) % BN254_SCALAR_FIELD_ORDER;
+        let expectedDigest;
+        if (deps.poseidonHash) {
+          expectedDigest = await deps.poseidonHash([contextField, 0n]);
+        } else {
+          const p = await buildPoseidonReference();
+          expectedDigest = p.F.toString(p([contextField, 0n]));
+        }
+        const statementOk =
+          Array.isArray(envelope.publicInputs) && envelope.publicInputs[0] === String(expectedDigest);
+        check(
+          'release-context',
+          statementOk,
+          statementOk
+            ? `bound to releaseContextHash ${expectedHash}`
+            : `proof publicInputs[0] (${envelope.publicInputs?.[0] ?? 'none'}) != Poseidon(contextField, 0) (${expectedDigest})`,
+        );
+      } else {
+        check('release-context', true, `bound to releaseContextHash ${expectedHash}`);
+      }
+    }
+  }
+
+  // 8. on-chain enforcement (ZKP-006: fail closed when required)
   if (opts.registry) {
     const chain = await (deps.chainCheck ?? checkChain)(circuitId, envelope, opts.registry, report);
     if (chain) {
@@ -197,8 +274,10 @@ export async function runGate(opts, deps = {}) {
     } else {
       check('on-chain', false, 'chain check failed unexpectedly');
     }
+  } else if (opts.requireOnChain) {
+    check('on-chain', false, 'on-chain registry configuration missing (fail-closed)');
   } else {
-    check('on-chain', true, 'skipped (no registry configured)');
+    report.checks.push({ name: 'on-chain', ok: false, skipped: true, detail: 'not configured (optional mode)' });
   }
 
   return finalize(report);

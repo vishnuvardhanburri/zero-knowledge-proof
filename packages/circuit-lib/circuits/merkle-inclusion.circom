@@ -68,6 +68,8 @@ template MerkleInclusion() {
     component check = IsZero();
     check.in <== root - hashes[3].out;
     isZero <== check.out;
+    // Enforce membership: a proof is only satisfiable when root == hashes[3].out.
+    isZero === 1;
 }
 
 component main = MerkleInclusion();

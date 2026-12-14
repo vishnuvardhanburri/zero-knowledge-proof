@@ -29,17 +29,45 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build project
-        run: npm run build
+      - name: Build, lint, typecheck, test, and certify circuits
+        run: |
+          npm run build
+          npm run lint
+          npm run typecheck
+          npm run build:ptau -w @zkpe/circuit-lib
+          npm test
+          npm run certify -w @zkpe/circuit-lib
+          npm audit --omit=dev --audit-level=high
 
       - name: Generate SBOM
         run: |
           npx @cyclonedx/cyclonedx-npm@1.20.0 --output-format json --output-file sbom.json
 
-      - name: Archive artifacts
+      - name: Archive artifacts & compute digests
+        id: digests
         run: |
           tar -czf zk-proof-engine-release.tar.gz packages sbom.json
           sha256sum zk-proof-engine-release.tar.gz sbom.json > sha256sums.txt
+          echo "release_digest=0x$(sha256sum zk-proof-engine-release.tar.gz | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          echo "sbom_digest=0x$(sha256sum sbom.json | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Gatekeeper release context verification (fail-closed)
+        uses: ./.github/actions/zk-verify
+        with:
+          envelope: ${{ vars.ZK_RELEASE_ENVELOPE || '.gitgate/gate-envelope.json' }}
+          circuit: ${{ vars.ZK_GATE_CIRCUIT || 'poseidon-preimage' }}
+          public-key: ${{ secrets.ZK_GATEKEEPER_PUBLIC_KEY }}
+          require-signed: 'true'
+          require-on-chain: 'true'
+          require-context: 'true'
+          repo: ${{ github.repository }}
+          commit-sha: ${{ github.sha }}
+          release-digest: ${{ steps.digests.outputs.release_digest }}
+          sbom-digest: ${{ steps.digests.outputs.sbom_digest }}
+          artifact-dir: ${{ github.workspace }}/packages/circuit-lib/build
+          rpc-url: ${{ vars.ZK_REGISTRY_RPC_URL }}
+          registry-address: ${{ vars.ZK_REGISTRY_ADDRESS }}
+          vk-allowlist: ${{ vars.ZK_VK_ALLOWLIST }}
       
       - name: Generate SLSA Build Provenance
         id: attest

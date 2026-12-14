@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "reviewDeadline": "2027-03-31",
+  "exceptions": [
+    {
+      "id": "GHSA-848j-6mx2-7j84",
+      "aliases": ["CVE-2025-14505"],
+      "packagePath": "circomlibjs@0.1.7 -> @ethersproject/signing-key -> elliptic",
+      "severity": "low",
+      "reachability": "Not reachable in runtime API; circomlibjs is used only for Poseidon field hashing, while API uses ethers@6.17.0.",
+      "mitigation": "Replace circomlibjs or isolate to build/test only.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-qpx9-hpmf-5gmw",
+      "aliases": ["CVE-2026-27601"],
+      "packagePath": "snarkjs@0.7.6 -> bfj -> jsonpath -> underscore",
+      "severity": "high",
+      "reachability": "Not reachable from untrusted HTTP input; API calls groth16.verify, not bfj/r1cs JSON streaming.",
+      "mitigation": "Monitor snarkjs upstream for bfj/jsonpath removal.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-8988-4f7v-96qf",
+      "aliases": ["CVE-2026-54285"],
+      "packagePath": "@opentelemetry/core (<2.8.0)",
+      "severity": "moderate",
+      "reachability": "Reachable only if OTel W3C baggage propagation is enabled with untrusted headers.",
+      "mitigation": "W3C baggage propagator is not enabled; upgrade @opentelemetry/* to 2.x in next major cycle.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-58qx-3vcg-4xpx",
+      "aliases": ["GHSA-96hv-2xvq-fx4p", "GHSA-37g9-w4hg-h9qr"],
+      "packagePath": "ethers@5.8.0 / circomlibjs@0.1.7 -> ws (8.0.0-8.22.2)",
+      "severity": "high",
+      "reachability": "Not reachable; API uses HTTP/Fastify and ethers@6.17.0, not ws WebSocket server.",
+      "mitigation": "Pinned via circomlibjs; upgrade/remove circomlibjs before expiry.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-3wwx-pv8p-q78v",
+      "aliases": ["undici-8.x-series"],
+      "packagePath": "undici (8.0.0-8.12.1)",
+      "severity": "high",
+      "reachability": "Transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors.",
+      "mitigation": "Upgrade undici in lockfile refresh before expiry.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-q2hr-2g5m-vwhr",
+      "aliases": ["GHSA-qhr7-859c-m2p7", "GHSA-6j4f-fj2g-mc7p"],
+      "packagePath": "filelist / glob -> brace-expansion",
+      "severity": "high",
+      "reachability": "Dev/build-time CLI globbing only; never invoked on untrusted HTTP input.",
+      "mitigation": "Upgrade glob/minimatch toolchain before expiry.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-w2qp-rph6-63g4",
+      "aliases": ["fastify-series", "fast-uri-series"],
+      "packagePath": "fastify / fast-uri",
+      "severity": "high",
+      "reachability": "Strict JSON schema validation + custom auth bounds limit request parsing.",
+      "mitigation": "Upgrade fastify minor/major release when compatible.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "aliases": ["GHSA-m6qr-m48x-3xhh", "GHSA-w3gc-668g-rf8f"],
+      "packagePath": "devDependencies -> cross-spawn",
+      "severity": "critical",
+      "reachability": "Dev/build tooling only; excluded from production Docker image (`npm prune --omit=dev`).",
+      "mitigation": "Upgrade dev toolchain.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-698v-4r3x-3vcv",
+      "aliases": ["vite-series", "vitest-series", "GHSA-68fv-2mgg-jv7q"],
+      "packagePath": "devDependencies -> vite / vitest / @vitest/mocker / source-map-js",
+      "severity": "high",
+      "reachability": "Dev/test-only packages; excluded from production runtime.",
+      "mitigation": "Upgrade vite/vitest major versions.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "GHSA-2883-xcg3-v3hh",
+      "aliases": ["GHSA-3g3m-2fjr-6pw4", "GHSA-g3hv-75wg-m249", "GHSA-vr58-973w-rrxh", "GHSA-rpw4-54j3-4h4q"],
+      "packagePath": "js-yaml / glob / minimatch / protobufjs / ip-address",
+      "severity": "high",
+      "reachability": "Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints.",
+      "mitigation": "Upgrade transitive packages in next dependency refresh.",
+      "owner": "@vishnuvardhanburri",
+      "expiresAt": "2027-03-31"
+    }
+  ]
+}

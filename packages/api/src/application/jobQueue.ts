@@ -1,5 +1,10 @@
 /**
- * Async proof job queue (Phase 3).
+ * Async proof job queue (Phase 3 — DEFERRED / UNWIRED INFRASTRUCTURE, ZKP-024).
+ *
+ * NOTE: This module is tested in isolation (`jobQueue.test.ts`,
+ * `redis-adapters.test.ts`), but is NOT currently wired into the live HTTP
+ * routes in `buildServer.ts` (which process verify/register synchronously).
+ * Do not advertise async job-queue endpoints until wired into the HTTP layer.
  *
  * Implements a bounded, tenant-aware, idempotent async job queue for
  * CPU-intensive proof operations. Replaces synchronous HTTP timeouts with

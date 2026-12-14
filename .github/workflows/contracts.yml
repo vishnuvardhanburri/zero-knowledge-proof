@@ -78,11 +78,11 @@ jobs:
           solc-select use 0.8.27
           echo "$HOME/.solc-select" >> "$GITHUB_PATH"
 
-      - name: Slither (scoped to our contracts, triaged exclusions)
+      - name: Slither (scoped to our contracts, fail on medium+)
         run: |
           slither . \
-            --filter-paths "VerifierPoseidonPreimage|VerifierMerkleInclusion|openzeppelin|forge-std" \
-            --exclude naming-conventions,unindexed-event,assembly,deprecated-standalone,low-level-calls,boolean-equal,missing-inheritance,arbitrary-send-eth,timestamp,incorrect-equality,reentrancy-unlimited-gas \
+            --filter-paths "VerifierPoseidonPreimage|VerifierMerkleInclusion|VerifierClaimAuth|openzeppelin|forge-std" \
+            --exclude naming-conventions,assembly,solc-version \
             --fail-medium
 
       - name: Gas report artifact

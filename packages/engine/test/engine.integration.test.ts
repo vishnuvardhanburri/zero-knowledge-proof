@@ -97,15 +97,19 @@ describe.skipIf(!artifactsReady)('engine integration (certified artifacts)', () 
     const { valid } = await verify(circuit, publicSignals, proof);
     expect(valid).toBe(true);
 
-    const wrong = await prove(circuit, {
-      root: (root + 1n).toString(),
-      leaf: leaves[index]!.toString(),
-      siblings,
-      pathBits,
-    });
-    expect(wrong.publicSignals[1]).toBe('0');
-    const { valid: wrongValid } = await verify(circuit, wrong.publicSignals, wrong.proof);
-    expect(wrongValid).toBe(true); // valid proof, failed assertion — consumers must check isZero
+    // ZKP-002: Non-member proof generation must fail in-circuit (isZero === 1).
+    await expect(
+      prove(circuit, {
+        root: (root + 1n).toString(),
+        leaf: leaves[index]!.toString(),
+        siblings,
+        pathBits,
+      }),
+    ).rejects.toThrow();
+
+    // ZKP-002: Engine verifier also rejects any publicSignals where isZero !== '1'.
+    const { valid: zeroFlagValid } = await verify(circuit, [root.toString(), '0'], proof);
+    expect(zeroFlagValid).toBe(false);
   });
 
   it('verifies the deterministic dev PTau checksum', async () => {
@@ -117,5 +121,53 @@ describe.skipIf(!artifactsReady)('engine integration (certified artifacts)', () 
     const circuit = await Circuit.load('poseidon-preimage');
     const { proof, publicSignals } = await prove(circuit, { preimage: ['1', '2'] });
     await expect(verify(circuit, publicSignals, { ...proof, pi_a: undefined as never })).rejects.toThrow();
+  });
+
+  it('ZKP-001 regression: rejects Phase-0 gamma==delta keys and forged proofs', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const snarkjs = await import('snarkjs');
+    const { buildBn128 } = await import('ffjavascript');
+    const { assertSecureVerificationKey } = await import('@zkpe/circuit-lib');
+
+    const oldVkPath = join(
+      process.cwd(),
+      '..',
+      'circuit-lib',
+      'test',
+      'fixtures',
+      'compromised-phase0',
+      'poseidon-preimage.vkey.json',
+    );
+    const oldVk = JSON.parse(readFileSync(oldVkPath, 'utf8'));
+    expect(() => assertSecureVerificationKey(oldVk, 'old Phase-0 key')).toThrow(/gamma_2 == vk_delta_2/);
+
+    const curve = await buildBn128();
+    try {
+      const G1 = curve.G1;
+      const parseG1 = (arr: string[]) => G1.fromObject(arr.map((s) => BigInt(s)));
+      const fmtG1 = (p: unknown) => G1.toObject(G1.toAffine(p)).map((x: bigint) => x.toString());
+
+      const arbitraryDigest = 12345678901234567890n;
+      const vkX = G1.add(parseG1(oldVk.IC[0]), G1.timesScalar(parseG1(oldVk.IC[1]), arbitraryDigest));
+      const forged = {
+        pi_a: oldVk.vk_alpha_1,
+        pi_b: oldVk.vk_beta_2,
+        pi_c: fmtG1(G1.neg(vkX)),
+        protocol: 'groth16',
+        curve: 'bn128',
+      };
+
+      // Old compromised Phase-0 key accepted the forged proof:
+      expect(await snarkjs.groth16.verify(oldVk, [arbitraryDigest.toString()], forged as never)).toBe(true);
+
+      // Replacement Phase-2 key MUST reject the same forged proof:
+      const circuit = await Circuit.load('poseidon-preimage');
+      assertSecureVerificationKey(circuit.verificationKey, 'replacement key');
+      const { valid } = await verify(circuit, [arbitraryDigest.toString()], forged as never);
+      expect(valid).toBe(false);
+    } finally {
+      await curve.terminate();
+    }
   });
 });

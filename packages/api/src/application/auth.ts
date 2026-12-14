@@ -71,9 +71,11 @@ export function hmacSha256Hex(secret: string, message: string): string {
   return createHmac('sha256', secret).update(message, 'utf8').digest('hex');
 }
 
-/** RFC3339 timestamp parsing — strict enough for our window checks. */
+const RFC3339_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** Strict RFC3339 timestamp parsing (ZKP-018). */
 function parseTimestamp(value: string | undefined): number | null {
-  if (!value) return null;
+  if (!value || !RFC3339_RE.test(value)) return null;
   const ms = Date.parse(value);
   return Number.isNaN(ms) ? null : ms;
 }

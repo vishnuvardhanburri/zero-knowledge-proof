@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateKeyPair, signEnvelope } from '@zkpe/keys';
-import { createEnvelope } from '@zkpe/proof-format';
+import { createEnvelope, computeReleaseContextHash, BN254_SCALAR_FIELD_ORDER } from '@zkpe/proof-format';
 import { getCircuitDefinition, loadManifest } from '@zkpe/circuit-lib';
 import { artifactHashFromManifest, runGate } from '../scripts/gatekeeper-lib.mjs';
 
@@ -302,5 +302,129 @@ describe('gatekeeper-lib negative suite (M8)', () => {
     );
     expect(verified).toBe(false);
     expect(reasons.some((r) => r.includes('requireProved'))).toBe(true);
+  });
+
+  it('ZKP-002: blocks merkle-inclusion envelope when isZero !== 1', async () => {
+    const manifest = loadManifest(getCircuitDefinition('merkle-inclusion'));
+    const hash = artifactHashFromManifest(manifest);
+    const key = generateKeyPair();
+    const env = signedEnv(
+      createEnvelope({
+        circuitId: 'merkle-inclusion',
+        circuitVersion: '1.0.0',
+        vkHash: manifest.artifacts.vk.vkHash,
+        artifactHash: hash,
+        publicInputs: ['12345', '0'],
+        proof: {
+          pi_a: ['1', '2', '3'],
+          pi_b: [['1', '2'], ['3', '4'], ['5', '6']],
+          pi_c: ['1', '2', '3'],
+        },
+      }) as never,
+      key,
+    );
+    const { verified, reasons } = await runGate(
+      { envelopeFile: 'p.json', circuit: 'merkle-inclusion', trustedPublicKey: JSON.stringify(key.publicJwk) },
+      deps({ envelopeJson: JSON.stringify(env), proofValid: true }),
+    );
+    expect(verified).toBe(false);
+    expect(reasons.some((r) => r.includes('merkle-membership'))).toBe(true);
+  });
+
+  it('ZKP-006: fail-closed on missing registry when requireOnChain=true, and binds release context', async () => {
+    const manifest = loadManifest(getCircuitDefinition(CERT));
+    const hash = artifactHashFromManifest(manifest);
+    const key = generateKeyPair();
+
+    const expectedContext = {
+      repository: 'vishnuvardhanburri/zero-knowledge-proof',
+      commitSha: 'deadbeef'.repeat(5),
+      releaseDigest: '0x' + 'aa'.repeat(32),
+      sbomDigest: '0x' + 'bb'.repeat(32),
+    };
+    const fullCtx = {
+      ...expectedContext,
+      circuitId: CERT,
+      circuitVersion: manifest.circuitVersion,
+      vkHash: manifest.artifacts.vk.vkHash,
+      artifactHash: hash,
+    };
+    const ctxHash = computeReleaseContextHash(fullCtx);
+    const contextField = BigInt(ctxHash) % BN254_SCALAR_FIELD_ORDER;
+    const expectedDigest = (contextField + 123n).toString();
+    const fakePoseidon = async ([f = 0n]: bigint[]) => (f + 123n).toString();
+
+    // 1. Static envelope without releaseContext is rejected when requireContext=true
+    const staticEnv = signedEnv(baseEnvelope({ artifactHash: hash, vkHash: manifest.artifacts.vk.vkHash }), key);
+    const rStatic = await runGate(
+      {
+        envelopeFile: 'p.json',
+        trustedPublicKey: JSON.stringify(key.publicJwk),
+        requireContext: true,
+        expectedContext,
+      },
+      { ...deps({ envelopeJson: JSON.stringify(staticEnv) }), poseidonHash: fakePoseidon },
+    );
+    expect(rStatic.verified).toBe(false);
+    expect(rStatic.reasons.some((r) => r.includes('release-context'))).toBe(true);
+
+    // 2. Missing registry fails closed when requireOnChain=true
+    const boundEnv = signedEnv(
+      createEnvelope({
+        circuitId: CERT,
+        circuitVersion: manifest.circuitVersion,
+        vkHash: manifest.artifacts.vk.vkHash,
+        artifactHash: hash,
+        releaseContext: fullCtx,
+        releaseContextHash: ctxHash,
+        publicInputs: [expectedDigest],
+        proof: {
+          pi_a: ['1', '2', '3'],
+          pi_b: [['1', '2'], ['3', '4'], ['5', '6']],
+          pi_c: ['1', '2', '3'],
+        },
+      }) as never,
+      key,
+    );
+    const rNoReg = await runGate(
+      {
+        envelopeFile: 'p.json',
+        trustedPublicKey: JSON.stringify(key.publicJwk),
+        requireContext: true,
+        requireOnChain: true,
+        expectedContext,
+      },
+      { ...deps({ envelopeJson: JSON.stringify(boundEnv) }), poseidonHash: fakePoseidon },
+    );
+    expect(rNoReg.verified).toBe(false);
+    expect(rNoReg.reasons.some((r) => r.includes('on-chain'))).toBe(true);
+
+    // 3. Matching release context + on-chain passes
+    const rPass = await runGate(
+      {
+        envelopeFile: 'p.json',
+        trustedPublicKey: JSON.stringify(key.publicJwk),
+        requireContext: true,
+        expectedContext,
+        registry: { rpcUrl: 'x', proxy: '0x00' },
+      },
+      { ...deps({ envelopeJson: JSON.stringify(boundEnv), chain: okChain }), poseidonHash: fakePoseidon },
+    );
+    expect(rPass.verified).toBe(true);
+
+    // 4. Changed commitSha or sbomDigest or releaseDigest is rejected
+    for (const field of ['commitSha', 'sbomDigest', 'releaseDigest'] as const) {
+      const rTamper = await runGate(
+        {
+          envelopeFile: 'p.json',
+          trustedPublicKey: JSON.stringify(key.publicJwk),
+          requireContext: true,
+          expectedContext: { ...expectedContext, [field]: '0x' + 'ff'.repeat(32) },
+        },
+        { ...deps({ envelopeJson: JSON.stringify(boundEnv) }), poseidonHash: fakePoseidon },
+      );
+      expect(rTamper.verified).toBe(false);
+      expect(rTamper.reasons.some((r) => r.includes('release-context'))).toBe(true);
+    }
   });
 });

@@ -62,7 +62,14 @@ export const configSchema = z.object({
   otelDisabled: z.coerce.boolean().default(false),
   otelSamplerRatio: z.coerce.number().min(0).max(1).default(1),
   logLevel: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  redisUrl: z.string().url().optional(),
+  redisUrl: z
+    .string()
+    .url()
+    .refine((u) => u.startsWith('redis://') || u.startsWith('rediss://'), {
+      message: 'must be redis:// or rediss:// URL',
+    })
+    .optional(),
+  multiInstance: z.coerce.boolean().default(false),
 });
 
 export type Config = z.infer<typeof configSchema>;
@@ -96,11 +103,20 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
     otelDisabled: env.ZK_OTEL_DISABLED,
     otelSamplerRatio: env.ZK_OTEL_SAMPLER_RATIO,
     logLevel: env.ZK_LOG_LEVEL,
+    redisUrl: env.ZK_REDIS_URL ?? env.REDIS_URL,
+    multiInstance: env.ZK_MULTI_INSTANCE,
   };
   const result = configSchema.safeParse(raw);
   if (!result.success) {
     const fields = result.error.issues.map((i) => `${i.path.join('.')} — ${i.message}`);
     throw new ConfigError(`invalid configuration: ${fields.join('; ')}`, fields);
+  }
+  // ZKP-005: Fail closed when multi-instance mode is enabled without Redis.
+  if (result.data.multiInstance && !result.data.redisUrl) {
+    throw new ConfigError(
+      'invalid configuration: redisUrl — ZK_REDIS_URL (or REDIS_URL) is required when ZK_MULTI_INSTANCE=true',
+      ['redisUrl — ZK_REDIS_URL (or REDIS_URL) is required when ZK_MULTI_INSTANCE=true'],
+    );
   }
   return result.data;
 }

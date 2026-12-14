@@ -5,52 +5,54 @@
 
 import type { NonceStorePort } from '../../domain/ports.js';
 
-interface NonceEntry {
-  nonce: string;
-  expiresAtMs: number;
-}
-
-const MAX_ENTRIES = 100_000;
+const MAX_ENTRIES_PER_CLIENT = 100_000;
+const MAX_CLIENTS = 10_000;
 
 export class NonceStore implements NonceStorePort {
-  private readonly byClient = new Map<string, NonceEntry[]>();
+  private readonly byClient = new Map<string, Map<string, number>>();
 
-  constructor(private readonly clockMs: () => number = Date.now) {}
+  constructor(
+    private readonly clockMs: () => number = Date.now,
+    private readonly maxEntriesPerClient = MAX_ENTRIES_PER_CLIENT,
+  ) {}
 
   async consume(clientId: string, nonce: string, ttlMs: number, nowMs: number): Promise<boolean> {
-    let entries = this.byClient.get(clientId);
-    if (!entries) {
-      entries = [];
-      this.byClient.set(clientId, entries);
+    let clientNonces = this.byClient.get(clientId);
+    if (!clientNonces) {
+      if (this.byClient.size >= MAX_CLIENTS) {
+        this.pruneAll(nowMs);
+        if (this.byClient.size >= MAX_CLIENTS) return false;
+      }
+      clientNonces = new Map<string, number>();
+      this.byClient.set(clientId, clientNonces);
     }
 
-    // lazy expiry of this client's list
-    const live = entries.filter((e) => e.expiresAtMs > nowMs);
-    if (live.length !== entries.length) {
-      entries = live;
-      this.byClient.set(clientId, entries);
+    const existingExp = clientNonces.get(nonce);
+    if (existingExp !== undefined) {
+      if (existingExp > nowMs) return false;
+      clientNonces.delete(nonce);
     }
 
-    const seen = entries.some((e) => e.nonce === nonce);
-    if (seen) return false;
-
-    // bounded per-client cap to prevent memory leaks from millions of nonces
-    if (entries.length >= MAX_ENTRIES) {
-      entries.shift(); // remove oldest
+    // ZKP-011: Prune only expired entries; never evict unexpired nonces.
+    if (clientNonces.size >= this.maxEntriesPerClient) {
+      for (const [k, exp] of clientNonces) {
+        if (exp <= nowMs) clientNonces.delete(k);
+      }
+      if (clientNonces.size >= this.maxEntriesPerClient) {
+        return false; // Fail closed rather than evicting unexpired replay protection
+      }
     }
 
-    entries.push({ nonce, expiresAtMs: nowMs + ttlMs });
-    this.prune(nowMs);
+    clientNonces.set(nonce, nowMs + ttlMs);
     return true;
   }
 
-  private prune(nowMs: number): void {
-    if (this.byClient.size <= MAX_ENTRIES) return;
-    for (const [clientId, entries] of this.byClient) {
-      this.byClient.set(
-        clientId,
-        entries.filter((e) => e.expiresAtMs > nowMs),
-      );
+  private pruneAll(nowMs: number): void {
+    for (const [clientId, nonces] of this.byClient) {
+      for (const [k, exp] of nonces) {
+        if (exp <= nowMs) nonces.delete(k);
+      }
+      if (nonces.size === 0) this.byClient.delete(clientId);
     }
   }
 }

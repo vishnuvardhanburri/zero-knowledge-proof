@@ -57,10 +57,17 @@ jobs:
             "/repos/$HEAD_REPO/contents/$ZK_GATE_ENVELOPE?ref=$HEAD_SHA" \
             > "${{ runner.temp }}/zk-pr-head/$ZK_GATE_ENVELOPE" || echo "No envelope found in PR"
 
-      - name: Build trusted gate code
+      - name: Build trusted gate code & compute context
+        id: ctx
         run: |
           npm ci
           npm run build
+          npx @cyclonedx/cyclonedx-npm@1.20.0 --output-format json --output-file "${{ runner.temp }}/sbom.json"
+          SBOM_DIGEST="0x$(sha256sum "${{ runner.temp }}/sbom.json" | awk '{print $1}')"
+          COMMIT_SHA="${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}"
+          echo "sbom_digest=$SBOM_DIGEST" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "release_digest=0x0000000000000000000000000000000000000000000000000000000000000000" >> "$GITHUB_OUTPUT"
 
       - name: zk-verify gate
         id: gate
@@ -73,6 +80,13 @@ jobs:
           circuit: ${{ env.ZK_GATE_CIRCUIT }}
           public-key: ${{ secrets.ZK_GATEKEEPER_PUBLIC_KEY }}
           require-signed: 'true'
+          require-on-chain: 'true'
+          require-api: 'true'
+          require-context: 'true'
+          repo: ${{ github.repository }}
+          commit-sha: ${{ steps.ctx.outputs.commit_sha }}
+          release-digest: ${{ steps.ctx.outputs.release_digest }}
+          sbom-digest: ${{ steps.ctx.outputs.sbom_digest }}
           vk-allowlist: ${{ vars.ZK_VK_ALLOWLIST }}
           artifact-dir: ${{ github.workspace }}/packages/circuit-lib/build
           rpc-url: ${{ env.ZK_REGISTRY_RPC }}
@@ -98,8 +112,10 @@ jobs:
             try {
               const report = JSON.parse(fs.readFileSync(
                 `${{ runner.temp }}/zk-gate/report.json`, 'utf8'));
-              body += '\n\n<details><summary>gate report</summary>\n\n```json\n' +
-                JSON.stringify(report, null, 2) + '\n```\n</details>';
+              // ZKP-016: Sanitize triple backticks / tildes from untrusted envelope fields.
+              const safeJson = JSON.stringify(report, null, 2).replace(/[`~]{3,}/g, '---');
+              body += '\n\n<details><summary>gate report</summary>\n\n~~~~json\n' +
+                safeJson + '\n~~~~\n</details>';
             } catch {}
             await github.rest.issues.createComment({
               issue_number: context.issue.number,

@@ -42,3 +42,19 @@ declare module 'circomlibjs' {
     (inputs: readonly (bigint | number | string)[]): unknown;
   }>;
 }
+
+declare module 'ffjavascript' {
+  export interface Bn128G1 {
+    fromObject(arr: readonly bigint[]): unknown;
+    toAffine(p: unknown): unknown;
+    toObject(p: unknown): bigint[];
+    add(a: unknown, b: unknown): unknown;
+    timesScalar(p: unknown, scalar: bigint): unknown;
+    neg(p: unknown): unknown;
+  }
+
+  export function buildBn128(): Promise<{
+    G1: Bn128G1;
+    terminate(): Promise<void>;
+  }>;
+}

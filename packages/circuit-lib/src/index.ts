@@ -13,3 +13,4 @@ export * from './circuits.js';
 export * from './hashes.js';
 export * from './manifest.js';
 export * from './artifacts.js';
+export * from './drand.js';

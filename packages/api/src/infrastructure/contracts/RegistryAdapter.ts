@@ -30,6 +30,7 @@ import {
 } from 'ethers';
 import { circuitIdBytes32 } from '@zkpe/proof-format';
 import type { Groth16Proof } from '@zkpe/proof-format';
+import { getCircuitDefinition, loadManifest } from '@zkpe/circuit-lib';
 import type { ChainCircuitConfig, ProofStatusEntry, RegistryInfo } from '../../domain/entities.js';
 import { DomainError } from '../../domain/errors.js';
 import type { RegistryWritePort, TracerPort } from '../../domain/ports.js';
@@ -181,6 +182,13 @@ class WriteRegistry implements RegistryWritePort {
         throw new Error(`circuit ${circuitId} not registered on-chain`);
       }
       const vkHashHex = zeroPadValue(`0x${BigInt(vkHash).toString(16).padStart(64, '0')}`, 32);
+      // ZKP-020: Cross-check on-chain vkHash against the local certified manifest.
+      const certifiedVkHash = loadManifest(getCircuitDefinition(circuitId)).artifacts.vk.vkHash.toLowerCase();
+      if (vkHashHex.toLowerCase() !== certifiedVkHash) {
+        throw new Error(
+          `vkHash mismatch for ${circuitId}: on-chain ${vkHashHex} !== local certified ${certifiedVkHash}`,
+        );
+      }
 
       // Convert proof coordinates to native BigInt (ethers v6 drops BigNumber wrapper)
       const a = proof.pi_a.slice(0, 2).map((n) => BigInt(n));
