@@ -8,6 +8,8 @@ import {VerifierPoseidonPreimage} from "../src/VerifierPoseidonPreimage.sol";
 import {VerifierPoseidonPreimageAdapter} from "../src/VerifierPoseidonPreimageAdapter.sol";
 import {VerifierMerkleInclusion} from "../src/VerifierMerkleInclusion.sol";
 import {VerifierMerkleInclusionAdapter} from "../src/VerifierMerkleInclusionAdapter.sol";
+import {VerifierClaimAuth} from "../src/VerifierClaimAuth.sol";
+import {VerifierClaimAuthAdapter} from "../src/VerifierClaimAuthAdapter.sol";
 
 /// @notice Shared deployment + fixture helpers for registry tests.
 abstract contract RegistryBase is Test {
@@ -16,12 +18,14 @@ abstract contract RegistryBase is Test {
     ZKVerifierRegistry public registry;
     VerifierPoseidonPreimageAdapter poseidonAdapter;
     VerifierMerkleInclusionAdapter merkleAdapter;
+    VerifierClaimAuthAdapter claimAuthAdapter;
     address admin;
     address nonce;
     address prover;
 
     bytes32 constant POSEIDON_ID = bytes32("poseidon-preimage");
     bytes32 constant MERKLE_ID = bytes32("merkle-inclusion");
+    bytes32 constant CLAIM_AUTH_ID = bytes32("claim-auth");
 
     struct ProofFixture {
         bytes32 vkHash;
@@ -51,9 +55,11 @@ abstract contract RegistryBase is Test {
         poseidonAdapter =
             new VerifierPoseidonPreimageAdapter(address(new VerifierPoseidonPreimage()));
         merkleAdapter = new VerifierMerkleInclusionAdapter(address(new VerifierMerkleInclusion()));
+        claimAuthAdapter = new VerifierClaimAuthAdapter(address(new VerifierClaimAuth()));
 
         registry.registerCircuit(POSEIDON_ID, address(poseidonAdapter), poseidonFixture().vkHash);
         registry.registerCircuit(MERKLE_ID, address(merkleAdapter), merkleFixture().vkHash);
+        registry.registerCircuit(CLAIM_AUTH_ID, address(claimAuthAdapter), claimAuthFixture().vkHash);
         vm.stopPrank();
     }
 
@@ -63,6 +69,10 @@ abstract contract RegistryBase is Test {
 
     function merkleFixture() public view returns (ProofFixture memory) {
         return readFixture(1);
+    }
+
+    function claimAuthFixture() public view returns (ProofFixture memory) {
+        return readFixture(2);
     }
 
     function readFixture(uint256 i) internal view returns (ProofFixture memory f) {

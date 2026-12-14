@@ -22,6 +22,16 @@ export const PTAU_FILE = join(PTAU_DIR, 'ptau16_dev.ptau');
 export const PTAU_SUMS = join(PTAU_DIR, 'ptau16_dev.ptau.sha256');
 
 export function circomBin() {
+  if (process.env.CIRCOM_BIN) {
+    return process.env.CIRCOM_BIN;
+  }
+  // Prefer circom v2.1.9 installed on PATH (e.g. via cargo install)
+  try {
+    const out = execFileSync('circom', ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    if (out.includes(CIRCOM_VERSION)) return 'circom';
+  } catch {
+    // fall through to pinned .tools binary
+  }
   const platform = process.platform;
   const name =
     platform === 'darwin'
@@ -34,7 +44,7 @@ export function circomBin() {
   }
   const bin = join(REPO_ROOT, '.tools', name);
   if (!existsSync(bin)) {
-    throw new Error(`pinned circom binary missing: ${bin}`);
+    throw new Error(`circom v${CIRCOM_VERSION} not found on PATH and pinned binary missing: ${bin}`);
   }
   return bin;
 }

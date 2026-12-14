@@ -46,7 +46,14 @@ export function parseCookies(header: string | undefined): Map<string, string> {
   for (const part of (header ?? '').split(';')) {
     const idx = part.indexOf('=');
     if (idx > 0) {
-      out.set(part.slice(0, idx).trim(), decodeURIComponent(part.slice(idx + 1).trim()));
+      const name = part.slice(0, idx).trim();
+      const rawVal = part.slice(idx + 1).trim();
+      try {
+        out.set(name, decodeURIComponent(rawVal));
+      } catch {
+        // ZKP-012: Ignore malformed percent-encoding instead of crashing with URIError
+        out.set(name, rawVal);
+      }
     }
   }
   return out;

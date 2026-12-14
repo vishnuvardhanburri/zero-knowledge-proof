@@ -5,8 +5,8 @@ import {IZkVerifier} from "./interfaces/IZkVerifier.sol";
 import {IZKVerifierRegistry} from "./interfaces/IZKVerifierRegistry.sol";
 import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import {
-    OwnableUpgradeable
-} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+    Ownable2StepUpgradeable
+} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 import {
     PausableUpgradeable
 } from "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
@@ -43,7 +43,7 @@ import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/U
 ///    canonical-vk hash (ADR-0008) to the on-chain verifier.
 contract ZKVerifierRegistry is
     Initializable,
-    OwnableUpgradeable,
+    Ownable2StepUpgradeable,
     PausableUpgradeable,
     UUPSUpgradeable,
     IZKVerifierRegistry
@@ -82,6 +82,9 @@ contract ZKVerifierRegistry is
     /// @notice Total distinct proofs registered (never decreases).
     uint256 public totalProofs;
 
+    /// @dev Reserved storage slots for future upgrades (appended after existing state).
+    uint256[46] private __gap;
+
     event CircuitRegistered(bytes32 indexed circuitId, address indexed verifier, bytes32 vkHash);
     event CircuitDeactivated(bytes32 indexed circuitId);
     event ProofRegistered(
@@ -114,6 +117,7 @@ contract ZKVerifierRegistry is
     ///        upgrades.
     function initialize(address owner_) external initializer {
         __Ownable_init(owner_);
+        __Ownable2Step_init();
         __Pausable_init();
     }
 
@@ -183,9 +187,8 @@ contract ZKVerifierRegistry is
             entry.provedAt = block.timestamp;
             proofLeaves[proofHash] = true;
             totalProofs += 1;
+            emit ProofRegistered(circuitId, proofHash, msg.sender, block.timestamp);
         }
-
-        emit ProofRegistered(circuitId, proofHash, msg.sender, block.timestamp);
     }
 
     /// @notice Keyed lookup (ADR-0004). Returns the entry, not just the enum,
@@ -215,7 +218,7 @@ contract ZKVerifierRegistry is
             }
             revert NotProved(circuitId, publicInputHash);
         }
-        if (maxAge != 0 && block.timestamp > entry.provedAt + maxAge) {
+        if (maxAge != 0 && block.timestamp >= entry.provedAt && block.timestamp - entry.provedAt > maxAge) {
             revert ProofExpired(circuitId, publicInputHash, entry.provedAt, maxAge);
         }
     }

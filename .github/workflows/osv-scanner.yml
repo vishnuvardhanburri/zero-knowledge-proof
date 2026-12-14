@@ -24,6 +24,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Enforce dependency exception expiry & register sync
+        run: node scripts/check-osv-exceptions.mjs
+
       - name: Run OSV-Scanner
         uses: google/osv-scanner-action/osv-scanner-action@19ec1116569a47416e11a45848722b1af31a857b # v1.9.0
         with:
@@ -33,7 +41,6 @@ jobs:
             --skip-git
             --recursive
             ./
-        continue-on-error: true
 
       - name: Upload OSV-Scanner SARIF report
         uses: github/codeql-action/upload-sarif@5595ccaf912efad79be6eef63a5619ff05969be3 # v4

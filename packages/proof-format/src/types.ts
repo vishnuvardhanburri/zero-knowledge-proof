@@ -23,6 +23,22 @@ export interface Groth16Proof {
 }
 
 /**
+ * Canonical release/PR context bound to a gatekeeper proof envelope (ZKP-006).
+ * Covers repository, commit SHA, release artifact digest, SBOM digest,
+ * circuit identity/version, verification-key hash, and circuit artifact hash.
+ */
+export interface ReleaseContext {
+  repository: string;
+  commitSha: string;
+  releaseDigest: string;
+  sbomDigest: string;
+  circuitId: string;
+  circuitVersion: string;
+  vkHash: string;
+  artifactHash: string;
+}
+
+/**
  * The on-the-wire proof envelope (ADR-0006). `proofHash` binds the rest of the
  * envelope; recompute with `computeProofHash` and verify with `validateEnvelope`.
  */
@@ -38,6 +54,10 @@ export interface ProofEnvelope {
    * artifact; the gatekeeper requires it (artifact binding).
    */
   artifactHash?: string;
+  /** Canonical release/PR context bound to this proof (ZKP-006). */
+  releaseContext?: ReleaseContext;
+  /** keccak256 of canonical(releaseContext), when releaseContext is present. */
+  releaseContextHash?: string;
   /** Public inputs in canonical field-element order. */
   publicInputs: Fr[];
   proof: Groth16Proof;
@@ -77,6 +97,10 @@ export interface SignedEnvelope {
   vkHash: string;
   /** sha256 of the compiled artifact bundle (see ProofEnvelope.artifactHash). */
   artifactHash?: string;
+  /** Canonical release/PR context bound to this proof (ZKP-006). */
+  releaseContext?: ReleaseContext;
+  /** keccak256 of canonical(releaseContext), when releaseContext is present. */
+  releaseContextHash?: string;
   /** Public inputs in canonical field-element order. */
   publicInputs: Fr[];
   proof: Groth16Proof;

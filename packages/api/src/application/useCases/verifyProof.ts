@@ -23,6 +23,15 @@ export class VerifyProofUseCase {
     submission: ProofSubmission,
     ctx: ExecutionContext,
   ): Promise<{ verified: boolean; circuitId: string; publicInputHash: string }> {
+    // ZKP-002: Enforce circuit predicate at API layer in addition to engine/circuit.
+    if (
+      submission.circuitId === 'merkle-inclusion' &&
+      (submission.publicInputs.length !== 2 || submission.publicInputs[1] !== '1')
+    ) {
+      throw new DomainError('UNVERIFIED', {
+        detail: 'merkle-inclusion membership predicate failed (isZero must equal 1)',
+      });
+    }
     const span = this.deps.tracer.startSpan('api.verify', { circuitId: submission.circuitId });
     const start = Date.now();
     let outcome;

@@ -1,0 +1,32 @@
+{
+  "repository": "vishnuvardhanburri/zero-knowledge-proof",
+  "branch": "repair/security-baseline-2026-12-14",
+  "baseCommit": "11b74d396129b42cb152b9327d196fe041393c15",
+  "date": "2026-12-14",
+  "findings": [
+    { "id": "ZKP-001", "severity": "CRITICAL", "status": "REMEDIATED_DEV_ONLY_PENDING_PROD_CEREMONY", "summary": "Replaced Phase-0-only keygen with Phase-2 contribute+beacon+verify, added assertSecureVerificationKey(), archived Phase-0 fixtures, added production ceremony CLI & runbook." },
+    { "id": "ZKP-002", "severity": "CRITICAL", "status": "REMEDIATED", "summary": "Added isZero === 1 constraint in merkle-inclusion.circom and enforced publicSignals[1] == 1 in engine, api, gatekeeper CLI, and VerifierMerkleInclusionAdapter.sol." },
+    { "id": "ZKP-003", "severity": "HIGH", "status": "REMEDIATED", "summary": "Moved IdempotencyPolicy to server scope and added distributed atomic locking with owner tokens and try/finally release." },
+    { "id": "ZKP-004", "severity": "HIGH", "status": "REMEDIATED", "summary": "Scoped idempotency keys and audit queries by tenantId and added explicit auditListResponse item properties in OpenAPI schema." },
+    { "id": "ZKP-005", "severity": "HIGH", "status": "REMEDIATED", "summary": "Wired ZK_REDIS_URL/REDIS_URL and ZK_MULTI_INSTANCE fail-closed validation in parseConfig() and createBackingStores()." },
+    { "id": "ZKP-006", "severity": "HIGH", "status": "REMEDIATED", "summary": "Added ReleaseContext digest binding, fail-closed gatekeeper/zk-verify flags, and pre-release build/test/certify/OSV/SBOM gates." },
+    { "id": "ZKP-007", "severity": "HIGH", "status": "REMEDIATED", "summary": "Added claim-auth@1 circuit and VerifierClaimAuthAdapter.sol; bound GatedApp.claim() to [digest, recipient] and msg.sender == recipient." },
+    { "id": "ZKP-008", "severity": "HIGH", "status": "PARTIALLY_REMEDIATED_TRACKED", "summary": "Removed continue-on-error from OSV workflow, bumped zod to ^4.6.7, documented accepted transitive risks in osv-scanner.toml with 2027-03-31 expiry." },
+    { "id": "ZKP-009", "severity": "MEDIUM", "status": "REMEDIATED", "summary": "Added root pretest ptau build and corrected build-ptau.mjs determinism comments." },
+    { "id": "ZKP-010", "severity": "MEDIUM", "status": "REMEDIATED", "summary": "Moved ProofRegistered event emission inside non-duplicate branch in ZKVerifierRegistry." },
+    { "id": "ZKP-011", "severity": "MEDIUM", "status": "REMEDIATED", "summary": "Replaced O(N) nonce array scan with Map-based NonceStore failing closed at capacity without evicting unexpired nonces." },
+    { "id": "ZKP-012", "severity": "MEDIUM", "status": "REMEDIATED", "summary": "Handled malformed percent-encoding safely in dashboard parseCookies()." },
+    { "id": "ZKP-013", "severity": "MEDIUM", "status": "REMEDIATED", "summary": "Enforced BN254 scalar field order upper bound in API schemas and added protocol/curve metadata fields." },
+    { "id": "ZKP-014", "severity": "MEDIUM", "status": "REMEDIATED", "summary": "Pinned Circom PATH resolution in common.mjs and verified compilation with circom 2.1.9." },
+    { "id": "ZKP-015", "severity": "MEDIUM", "status": "REMEDIATED", "summary": "Migrated ZKVerifierRegistry to Ownable2StepUpgradeable with __gap, fixed maxAge overflow, and tightened Slither exclusions." },
+    { "id": "ZKP-016", "severity": "LOW", "status": "REMEDIATED", "summary": "Sanitized untrusted JSON backticks before PR comment rendering in gatekeeper.yml." },
+    { "id": "ZKP-017", "severity": "LOW", "status": "REMEDIATED", "summary": "Validated CLI --env against strict allowlist regex in packages/cli/src/env.ts." },
+    { "id": "ZKP-018", "severity": "LOW", "status": "REMEDIATED", "summary": "Enforced strict RFC 3339 timestamp validation in API auth." },
+    { "id": "ZKP-019", "severity": "LOW", "status": "REMEDIATED", "summary": "Used crypto.randomUUID() for client nonces in packages/api/src/client.ts." },
+    { "id": "ZKP-020", "severity": "LOW", "status": "REMEDIATED", "summary": "Cross-checked on-chain vkHash against local certified manifest in RegistryAdapter.ts." },
+    { "id": "ZKP-021", "severity": "LOW", "status": "REMEDIATED", "summary": "Corrected false third-party audit claim and Quick Start commands in README.md and marked final_security_report.md historical." },
+    { "id": "ZKP-022", "severity": "INFORMATIONAL", "status": "REMEDIATED_DOCUMENTED", "summary": "Documented fixed Merkle depth (20) and v1 hashing semantics vs versioned domain-separated upgrade." },
+    { "id": "ZKP-023", "severity": "INFORMATIONAL", "status": "REMEDIATED_DOCUMENTED", "summary": "Documented BN254 security assumptions and Foundry test environment requirements." },
+    { "id": "ZKP-024", "severity": "INFORMATIONAL", "status": "REMEDIATED_DOCUMENTED", "summary": "Clearly marked JobQueue as deferred/unwired infrastructure." }
+  ]
+}

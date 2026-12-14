@@ -49,6 +49,30 @@ inputs:
     description: 'Maximum proof age in seconds accepted by requireProved (default: 0 = any age)'
     required: false
     default: '0'
+  require-on-chain:
+    description: 'Fail closed when rpc-url or registry-address is missing'
+    required: false
+    default: 'true'
+  require-api:
+    description: 'Fail closed when api-url or API credentials are missing'
+    required: false
+    default: 'false'
+  require-context:
+    description: 'Require release/PR context binding (repo, commitSha, releaseDigest, sbomDigest)'
+    required: false
+    default: 'true'
+  repo:
+    description: 'Expected repository identity (owner/repo)'
+    required: false
+  commit-sha:
+    description: 'Expected commit SHA'
+    required: false
+  release-digest:
+    description: 'Expected release artifact sha256 digest (or PR sentinel)'
+    required: false
+  sbom-digest:
+    description: 'Expected SBOM sha256 digest'
+    required: false
   api-url:
     description: 'API base URL for online verification'
     required: false
@@ -89,6 +113,12 @@ runs:
         GK_RPC_URL: ${{ inputs.rpc-url }}
         GK_REGISTRY: ${{ inputs.registry-address }}
         GK_MAX_AGE: ${{ inputs.max-age }}
+        GK_REQUIRE_ON_CHAIN: ${{ inputs.require-on-chain }}
+        GK_REQUIRE_CONTEXT: ${{ inputs.require-context }}
+        GK_REPO: ${{ inputs.repo }}
+        GK_COMMIT_SHA: ${{ inputs.commit-sha }}
+        GK_RELEASE_DIGEST: ${{ inputs.release-digest }}
+        GK_SBOM_DIGEST: ${{ inputs.sbom-digest }}
         GK_REQUIRE_SIGNED: ${{ inputs.require-signed }}
         GK_REPORT: ${{ runner.temp }}/zk-gate/report.json
       run: |
@@ -112,6 +142,16 @@ runs:
         if [ "$GK_REQUIRE_SIGNED" = "true" ]; then
           args+=(--require-signed)
         fi
+        if [ "$GK_REQUIRE_ON_CHAIN" = "true" ]; then
+          args+=(--require-on-chain)
+        fi
+        if [ "$GK_REQUIRE_CONTEXT" = "true" ]; then
+          args+=(--require-context)
+        fi
+        if [ -n "$GK_REPO" ]; then args+=(--repo "$GK_REPO"); fi
+        if [ -n "$GK_COMMIT_SHA" ]; then args+=(--commit-sha "$GK_COMMIT_SHA"); fi
+        if [ -n "$GK_RELEASE_DIGEST" ]; then args+=(--release-digest "$GK_RELEASE_DIGEST"); fi
+        if [ -n "$GK_SBOM_DIGEST" ]; then args+=(--sbom-digest "$GK_SBOM_DIGEST"); fi
         if [ -n "$GK_RPC_URL" ] && [ -n "$GK_REGISTRY" ]; then
           args+=(--rpc-url "$GK_RPC_URL" --registry "$GK_REGISTRY" --max-age "$GK_MAX_AGE")
         fi
@@ -127,7 +167,7 @@ runs:
         echo "gate accepted"
 
     - name: Online verification (API)
-      if: ${{ inputs.api-url != '' }}
+      if: ${{ inputs.api-url != '' || inputs.require-api == 'true' }}
       shell: bash
       env:
         GK_API_URL: ${{ inputs.api-url }}
@@ -136,6 +176,10 @@ runs:
         GK_ENVELOPE: ${{ inputs.envelope }}
       run: |
         set -euo pipefail
+        if [ -z "$GK_API_URL" ] || [ -z "$GK_CLIENT_ID" ] || [ -z "$GK_CLIENT_SECRET" ]; then
+          echo "gate: API verification required but api-url/client-id/client-secret missing (fail-closed)" >&2
+          exit 1
+        fi
         node "${{ github.workspace }}/packages/cli/scripts/gatekeeper-api-verify.mjs" \
           --api-url "$GK_API_URL" \
           --client-id "$GK_CLIENT_ID" \

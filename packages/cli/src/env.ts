@@ -23,10 +23,15 @@ export interface ZkEnvProfile {
   rpcUrl?: string;
 }
 
+const SAFE_ENV_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+
 export class ProfileStore {
   constructor(private readonly dir: string = join(homedir(), '.zk')) {}
 
   private path(env: string): string {
+    if (!SAFE_ENV_RE.test(env)) {
+      throw new Error(`invalid env profile name "${env}": must match ${SAFE_ENV_RE.source}`);
+    }
     return join(this.dir, `${env}.json`);
   }
 

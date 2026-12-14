@@ -21,6 +21,9 @@ export interface GateOptions {
   vkAllowlist?: string;
   artifactDir?: string;
   requireArtifactHash?: boolean;
+  requireContext?: boolean;
+  expectedContext?: Record<string, unknown>;
+  requireOnChain?: boolean;
   registry?: { rpcUrl: string; proxy: string; maxAge?: number };
 }
 
@@ -31,6 +34,7 @@ export interface GateDeps {
   engineVerify?: (circuit: unknown, publicInputs: unknown, proof: unknown) => Promise<{ valid: boolean }>;
   loadCircuit?: (...args: unknown[]) => unknown;
   loadManifest?: (...args: unknown[]) => unknown;
+  poseidonHash?: (inputs: bigint[]) => Promise<string>;
 }
 
 export declare function runGate(

@@ -109,7 +109,27 @@ export async function computeArtifactBundleHash(def: CircuitDefinition): Promise
 }
 
 /**
- * Verify that on-disk artifact digests match the certified manifest.
+ * Verify that a verification key did NOT come from an uncontributed Phase-0
+ * `groth16 setup` (where `vk_gamma_2 == vk_delta_2`, allowing trivial proof forgery).
+ * Note: `gamma_2 != delta_2` is a necessary sanity check, not proof of an honest
+ * multi-party ceremony (which also requires transcript verification).
+ */
+export function assertSecureVerificationKey(vk: Record<string, unknown>, context = 'verification key'): void {
+  const gamma = vk['vk_gamma_2'];
+  const delta = vk['vk_delta_2'];
+  if (!gamma || !delta) {
+    throw new Error(`${context} missing vk_gamma_2 or vk_delta_2`);
+  }
+  if (JSON.stringify(gamma) === JSON.stringify(delta)) {
+    throw new Error(
+      `${context} rejected: vk_gamma_2 == vk_delta_2 (unsafe Phase-0 setup without Phase-2 contribution)`,
+    );
+  }
+}
+
+/**
+ * Verify that on-disk artifact digests match the certified manifest and that
+ * the verification key is not an unsafe Phase-0 key.
  * Throws `Error` describing the first mismatch (Security T1).
  */
 export async function checkArtifacts(def: CircuitDefinition): Promise<void> {
@@ -118,6 +138,10 @@ export async function checkArtifacts(def: CircuitDefinition): Promise<void> {
       `artifacts for ${def.id} not built — run \`npm run build:circuits -w @zkpe/circuit-lib\` first`,
     );
   }
+  const paths = artifactPaths(def);
+  const vk = JSON.parse(readFileSync(paths.vk, 'utf8')) as Record<string, unknown>;
+  assertSecureVerificationKey(vk, `${def.id} verification key`);
+
   const manifest = loadManifest(def);
   const hashes = await loadArtifactHashes(def);
   const mismatches: string[] = [];

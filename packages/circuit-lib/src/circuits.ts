@@ -48,7 +48,7 @@ export const CIRCUIT_DEFS: readonly CircuitDefinition[] = [
   },
   {
     id: 'merkle-inclusion',
-    version: '1.0.0',
+    version: '2.0.0',
     file: 'merkle-inclusion.circom',
     artifactBase: 'merkle-inclusion',
     inputs: [{ id: 'root', type: 'field', arity: 1 }],
@@ -62,6 +62,22 @@ export const CIRCUIT_DEFS: readonly CircuitDefinition[] = [
       { id: 'isZero', type: 'u1', arity: 1 },
     ],
     constraints: { estimated: 974, max: 65536 },
+  },
+  {
+    id: 'claim-auth',
+    version: '1.0.0',
+    file: 'claim-auth.circom',
+    artifactBase: 'claim-auth',
+    inputs: [],
+    privateInputs: [
+      { id: 'preimage', type: 'field', arity: 2 },
+      { id: 'recipient', type: 'field', arity: 1 },
+    ],
+    outputs: [
+      { id: 'digest', type: 'field', arity: 1 },
+      { id: 'recipientPub', type: 'field', arity: 1 },
+    ],
+    constraints: { estimated: 240, max: 65536 },
   },
 ];
 

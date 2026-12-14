@@ -21,6 +21,8 @@ contract VerifierMerkleInclusionAdapter is IZkVerifier {
         uint256[] calldata publicInputs
     ) external view returns (bool) {
         if (publicInputs.length != 2) return false;
+        // ZKP-002: Enforce membership predicate (isZero == 1) at the adapter boundary.
+        if (publicInputs[1] != 1) return false;
         uint256[2] memory signals = [publicInputs[0], publicInputs[1]];
         return verifier.verifyProof(a, b, c, signals);
     }

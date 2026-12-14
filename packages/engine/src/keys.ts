@@ -10,9 +10,12 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import {
+  assertSecureVerificationKey,
   devPtauChecksumFile,
   devPtauFile,
   readDevPtauChecksum,
@@ -89,13 +92,28 @@ export async function generateDevKeys(circuit: Circuit): Promise<DevKeyPair> {
   const ptau = await verifyDevPtau();
   const dir = dirname(circuit.artifactPaths.zkey);
   const zkey = circuit.artifactPaths.zkey;
+  const zkey0 = `${zkey}.0000.tmp`;
+  const zkey1 = `${zkey}.0001.tmp`;
   const vk = circuit.artifactPaths.vk;
 
-  runSnarkjs(['groth16', 'setup', circuit.artifactPaths.r1cs, ptau, zkey], dir);
-  runSnarkjs(['zkey', 'export', 'verificationkey', zkey, vk], dir);
+  try {
+    runSnarkjs(['groth16', 'setup', circuit.artifactPaths.r1cs, ptau, zkey0], dir);
+    const entropy = randomBytes(32).toString('hex');
+    runSnarkjs(['zkey', 'contribute', zkey0, zkey1, '--name=zkpe-dev-contrib-1', '-v', `-e=${entropy}`], dir);
+    const devBeacon = '223f5dd7941ef5e1b9652e67288d5bb5c75cfed9db02bb6f3c6dfb64989f282a';
+    runSnarkjs(['zkey', 'beacon', zkey1, zkey, devBeacon, '10', '-n=zkpe-dev-beacon'], dir);
+    runSnarkjs(['zkey', 'verify', circuit.artifactPaths.r1cs, ptau, zkey], dir);
+    runSnarkjs(['zkey', 'export', 'verificationkey', zkey, vk], dir);
+  } finally {
+    rmSync(zkey0, { force: true });
+    rmSync(zkey1, { force: true });
+  }
+
+  const loadedVk = circuit.verificationKey;
+  assertSecureVerificationKey(loadedVk, `${circuit.def.id} dev verification key`);
 
   return {
     provingKeyPath: zkey,
-    verificationKey: circuit.verificationKey,
+    verificationKey: loadedVk,
   };
 }

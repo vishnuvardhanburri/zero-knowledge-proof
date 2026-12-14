@@ -14,7 +14,8 @@ export class AuditListUseCase {
   constructor(private readonly deps: AuditListDeps) {}
 
   async list(limit: number, action: AuditAction | undefined, ctx: ExecutionContext) {
-    const events = await this.deps.audit.recent(limit, action);
+    // ZKP-004: Always scope audit log reads by authenticated tenantId.
+    const events = await this.deps.audit.recent(limit, action, ctx.tenantId);
     await this.deps.audit.append({
       id: `aud_${randomUUID().slice(0, 8)}`,
       at: new Date().toISOString(),

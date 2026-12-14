@@ -52,6 +52,10 @@ export interface NonceStorePort {
 export interface IdempotencyStorePort {
   get(keyHash: string): Promise<IdempotencyRecord | null>;
   put(keyHash: string, record: IdempotencyRecord, ttlMs: number): Promise<void>;
+  /** Optional distributed atomic lock for multi-instance idempotency (ZKP-003). */
+  acquireLock?(keyHash: string, ownerToken: string, ttlMs: number): Promise<boolean>;
+  /** Optional safe lock release: deletes only if the stored value matches ownerToken. */
+  releaseLock?(keyHash: string, ownerToken: string): Promise<void>;
 }
 
 export interface AuditSinkPort {

@@ -5,6 +5,7 @@
  */
 
 import { z } from 'zod';
+import { BN254_SCALAR_FIELD_ORDER } from '@zkpe/proof-format';
 
 export const circuitIdSchema = z
   .string()
@@ -14,11 +15,12 @@ export const circuitIdSchema = z
 
 export const bytes32Schema = z.string().regex(/^0x[0-9a-f]{64}$/, 'must be 0x + 64 lowercase hex');
 
-/** Canonical BN254 field element as decimal string. */
+/** Canonical BN254 field element as decimal string strictly < BN254_SCALAR_FIELD_ORDER (ZKP-013). */
 export const fieldSchema = z
   .string()
   .regex(/^(0|[1-9][0-9]*)$/, 'field element must be a decimal string')
-  .max(78, 'field element too long');
+  .max(78, 'field element too long')
+  .refine((v) => BigInt(v) < BN254_SCALAR_FIELD_ORDER, 'field element must be < BN254 scalar field order');
 
 const pointG1 = z.tuple([fieldSchema, fieldSchema, fieldSchema]);
 const pointG2 = z.tuple([
@@ -32,6 +34,8 @@ export const groth16ProofSchema = z
     pi_a: pointG1,
     pi_b: pointG2,
     pi_c: pointG1,
+    protocol: z.literal('groth16').optional(),
+    curve: z.enum(['bn128', 'bn254']).optional(),
   })
   .strict();
 

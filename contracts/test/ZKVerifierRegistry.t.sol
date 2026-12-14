@@ -245,4 +245,34 @@ contract ZKVerifierRegistryTest is RegistryBase {
         (,, bool active) = registry.circuits(MERKLE_ID);
         assertTrue(active);
     }
+
+    function test_merkleAdapter_rejectsNonMemberIsZeroZero() public {
+        RegistryBase.ProofFixture memory f = merkleFixture();
+        uint256[] memory nonMember = new uint256[](2);
+        nonMember[0] = f.publicInputs[0];
+        nonMember[1] = 0; // isZero = 0
+        assertFalse(merkleAdapter.verifyProof(f.a, f.b, f.c, nonMember));
+        vm.expectRevert(abi.encodeWithSelector(ZKVerifierRegistry.InvalidProof.selector, MERKLE_ID));
+        vm.prank(prover);
+        registry.registerProof(MERKLE_ID, f.vkHash, f.a, f.b, f.c, nonMember);
+    }
+
+    function test_replay_doesNotReemitEvent() public {
+        RegistryBase.ProofFixture memory f = poseidonFixture();
+        vm.prank(prover);
+        registry.registerProof(POSEIDON_ID, f.vkHash, f.a, f.b, f.c, f.publicInputs);
+
+        vm.recordLogs();
+        vm.prank(prover);
+        registry.registerProof(POSEIDON_ID, f.vkHash, f.a, f.b, f.c, f.publicInputs);
+        assertEq(vm.getRecordedLogs().length, 0, "duplicate registration must not emit ProofRegistered");
+    }
+
+    function test_requireProved_maxAgeMaxUintDoesNotOverflow() public {
+        RegistryBase.ProofFixture memory f = poseidonFixture();
+        bytes32 ph = publicInputHash(POSEIDON_ID, f.publicInputs);
+        vm.prank(prover);
+        registry.registerProof(POSEIDON_ID, f.vkHash, f.a, f.b, f.c, f.publicInputs);
+        registry.requireProved(POSEIDON_ID, ph, type(uint256).max);
+    }
 }

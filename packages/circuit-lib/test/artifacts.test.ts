@@ -8,8 +8,8 @@ import { getCircuitDefinition, listCircuitIds, CIRCUIT_DEFS } from '../src/circu
 import { buildDir, manifestPath } from '../src/artifacts.js';
 
 describe('CIRCUIT_DEFS registry', () => {
-  it('registers exactly the v1 circuit set (ADR-0008)', () => {
-    expect(listCircuitIds()).toEqual(['poseidon-preimage', 'merkle-inclusion']);
+  it('registers the v1 circuit set including claim-auth (ZKP-007)', () => {
+    expect(listCircuitIds()).toEqual(['poseidon-preimage', 'merkle-inclusion', 'claim-auth']);
   });
 
   it('every definition has a source file, semver version, and budgeted constraints', () => {

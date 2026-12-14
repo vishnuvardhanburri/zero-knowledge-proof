@@ -135,27 +135,40 @@ describe('merkle-inclusion@1 (certified artifacts)', () => {
       expect(publicSignals[1]).toBe('1'); // isZero
     });
 
-    it('wrong root yields isZero=0 (proof valid but assertion fails)', async () => {
+    it('wrong root is rejected by witness constraint (isZero === 1)', async () => {
       const { root, leaf, siblings, pathBits } = await path(7);
       const wrongRoot = (root + 1n).toString();
-      const { publicSignals } = await snarkjs.groth16.fullProve(
-        { root: wrongRoot, leaf: leaf.toString(), siblings, pathBits },
-        artifacts.wasm,
-        artifacts.zkey,
-      );
-      expect(publicSignals[0]).toBe(wrongRoot);
-      expect(publicSignals[1]).toBe('0');
+      await expect(
+        snarkjs.groth16.fullProve(
+          { root: wrongRoot, leaf: leaf.toString(), siblings, pathBits },
+          artifacts.wasm,
+          artifacts.zkey,
+        ),
+      ).rejects.toThrow();
     });
 
-    it('wrong leaf yields isZero=0 (proof valid but assertion fails)', async () => {
+    it('wrong leaf is rejected by witness constraint (isZero === 1)', async () => {
       const { root, leaf, siblings, pathBits } = await path(7);
-      const { publicSignals } = await snarkjs.groth16.fullProve(
-        { root: root.toString(), leaf: (leaf + 1n).toString(), siblings, pathBits },
-        artifacts.wasm,
-        artifacts.zkey,
-      );
-      expect(publicSignals[0]).toBe(root.toString());
-      expect(publicSignals[1]).toBe('0');
+      await expect(
+        snarkjs.groth16.fullProve(
+          { root: root.toString(), leaf: (leaf + 1n).toString(), siblings, pathBits },
+          artifacts.wasm,
+          artifacts.zkey,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it('wrong sibling is rejected by witness constraint (isZero === 1)', async () => {
+      const { root, leaf, siblings, pathBits } = await path(7);
+      const badSibs = [...siblings];
+      badSibs[0] = (BigInt(badSibs[0]!) + 1n).toString();
+      await expect(
+        snarkjs.groth16.fullProve(
+          { root: root.toString(), leaf: leaf.toString(), siblings: badSibs, pathBits },
+          artifacts.wasm,
+          artifacts.zkey,
+        ),
+      ).rejects.toThrow();
     });
 
     it('non-binary path bits are rejected by the witness (constraint violation)', async () => {

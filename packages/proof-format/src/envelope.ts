@@ -10,7 +10,15 @@ import {
 import { canonicalize } from './canonical.js';
 import { keccak256Utf8 } from './hash.js';
 import { isValidFieldElement } from './field.js';
-import type { EnvelopeSignature, ProofEnvelope, Groth16Proof, SignedEnvelope } from './types.js';
+import type { EnvelopeSignature, ProofEnvelope, Groth16Proof, ReleaseContext, SignedEnvelope } from './types.js';
+
+/**
+ * Deterministic release context digest (ZKP-006):
+ * keccak256(canonicalize(releaseContext)).
+ */
+export function computeReleaseContextHash(ctx: ReleaseContext): string {
+  return keccak256Utf8(canonicalize(ctx as unknown));
+}
 
 /**
  * proofHash = keccak256(canonical(envelope minus proofHash)).
@@ -105,6 +113,37 @@ export function validateEnvelope(value: unknown): string[] {
   }
   if (e['proverTimestamp'] !== undefined && typeof e['proverTimestamp'] !== 'number') {
     errors.push('proverTimestamp, if present, must be a number');
+  }
+
+  if (e['releaseContext'] !== undefined || e['releaseContextHash'] !== undefined) {
+    const rc = e['releaseContext'] as Record<string, unknown> | undefined;
+    if (typeof rc !== 'object' || rc === null) {
+      errors.push('releaseContext must be an object when present');
+    } else {
+      const reqFields = [
+        'repository',
+        'commitSha',
+        'releaseDigest',
+        'sbomDigest',
+        'circuitId',
+        'circuitVersion',
+        'vkHash',
+        'artifactHash',
+      ];
+      for (const f of reqFields) {
+        if (typeof rc[f] !== 'string' || (rc[f] as string).length === 0) {
+          errors.push(`releaseContext.${f} must be a non-empty string`);
+        }
+      }
+      if (typeof e['releaseContextHash'] !== 'string' || !HEX_DIGEST_PATTERN.test(e['releaseContextHash'])) {
+        errors.push('releaseContextHash must be 0x-prefixed 32-byte hex');
+      } else if (reqFields.every((f) => typeof rc[f] === 'string' && (rc[f] as string).length > 0)) {
+        const expectedRcHash = computeReleaseContextHash(rc as unknown as ReleaseContext);
+        if (expectedRcHash !== e['releaseContextHash']) {
+          errors.push('releaseContextHash does not match canonical releaseContext');
+        }
+      }
+    }
   }
 
   const signature = e['signature'];

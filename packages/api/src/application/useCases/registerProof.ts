@@ -33,6 +33,15 @@ export class RegisterProofUseCase {
     submission: ProofSubmission,
     ctx: ExecutionContext,
   ): Promise<{ publicInputHash: string; txHash: string; circuitId: string }> {
+    // ZKP-002: Enforce circuit predicate before verification or on-chain write.
+    if (
+      submission.circuitId === 'merkle-inclusion' &&
+      (submission.publicInputs.length !== 2 || submission.publicInputs[1] !== '1')
+    ) {
+      throw new DomainError('UNVERIFIED', {
+        detail: 'merkle-inclusion membership predicate failed (isZero must equal 1)',
+      });
+    }
     const span = this.deps.tracer.startSpan('api.register', { circuitId: submission.circuitId });
 
     const circuit = await this.deps.registryRead.getCircuit(submission.circuitId).catch((e) => {
