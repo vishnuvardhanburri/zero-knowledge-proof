@@ -147,6 +147,8 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
+      - name: Enforce dependency exception expiry & register sync
+        run: node scripts/check-osv-exceptions.mjs
       - name: npm audit (production deps, critical)
         run: npm audit --omit=dev --audit-level=critical
       - name: Install osv-scanner (pinned v1.9.2 with SHA-256)

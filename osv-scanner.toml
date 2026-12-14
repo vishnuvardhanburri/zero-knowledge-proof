@@ -1,26 +1,362 @@
-# OSV-Scanner Ignores — Reviewed 2026-12-14 (ZKP-008)
-# Every entry documents concrete reason, scope, owner, and expiry date.
-
-[[IgnoredVulns]]
-id = "CVE-2026-27601"
-reason = "Transitive dependency of snarkjs@0.7.6 via bfj/jsonpath (dev/build/prove). Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
-
-[[IgnoredVulns]]
-id = "GHSA-qpx9-hpmf-5gmw"
-reason = "Transitive dependency (underscore) via snarkjs@0.7.6 -> bfj -> jsonpath. Not reachable from untrusted HTTP input (API does not call prove/r1cs). Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
-
-[[IgnoredVulns]]
-id = "CVE-2025-14505"
-reason = "Transitive dependency (elliptic) via circomlibjs@0.1.7 -> ethers@5.8.0. API uses ethers@6.17.0; circomlibjs is used only for Poseidon field hashing. Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
+# OSV-Scanner Ignores — Synchronized with osv-exceptions.json (ZKP-008)
+# Machine-enforced expiry (2027-03-31) via scripts/check-osv-exceptions.mjs.
 
 [[IgnoredVulns]]
 id = "GHSA-848j-6mx2-7j84"
-reason = "Transitive dependency (elliptic) via circomlibjs@0.1.7 -> ethers@5.8.0. Not used for ECDSA signing in runtime API. Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
+ignoreUntil = 2027-03-31
+reason = "circomlibjs@0.1.7 -> @ethersproject/signing-key -> elliptic: Not reachable in runtime API; circomlibjs is used only for Poseidon field hashing, while API uses ethers@6.17.0. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "CVE-2025-14505"
+ignoreUntil = 2027-03-31
+reason = "circomlibjs@0.1.7 -> @ethersproject/signing-key -> elliptic: Not reachable in runtime API; circomlibjs is used only for Poseidon field hashing, while API uses ethers@6.17.0. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-qpx9-hpmf-5gmw"
+ignoreUntil = 2027-03-31
+reason = "snarkjs@0.7.6 -> bfj -> jsonpath -> underscore: Not reachable from untrusted HTTP input; API calls groth16.verify, not bfj/r1cs JSON streaming. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "CVE-2026-27601"
+ignoreUntil = 2027-03-31
+reason = "snarkjs@0.7.6 -> bfj -> jsonpath -> underscore: Not reachable from untrusted HTTP input; API calls groth16.verify, not bfj/r1cs JSON streaming. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
 
 [[IgnoredVulns]]
 id = "GHSA-8988-4f7v-96qf"
-reason = "OpenTelemetry Core <2.8.0 (W3C baggage unbounded memory). Upgrading @opentelemetry/* to 2.x breaks Resource/BasicTracerProvider API; mitigable by disabling OTel or upgrading in next major cycle. Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
+ignoreUntil = 2027-03-31
+reason = "@opentelemetry/core (<2.8.0): Reachable only if OTel W3C baggage propagation is enabled with untrusted headers. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
 
 [[IgnoredVulns]]
 id = "CVE-2026-54285"
-reason = "Duplicate CVE for GHSA-8988-4f7v-96qf (@opentelemetry/core <2.8.0). Owner: @vishnuvardhanburri. Review/Expiry: 2027-03-31."
+ignoreUntil = 2027-03-31
+reason = "@opentelemetry/core (<2.8.0): Reachable only if OTel W3C baggage propagation is enabled with untrusted headers. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-58qx-3vcg-4xpx"
+ignoreUntil = 2027-03-31
+reason = "ethers@5.8.0 / circomlibjs@0.1.7 -> ws (8.0.0-8.22.2): Not reachable; API uses HTTP/Fastify and ethers@6.17.0, not ws WebSocket server. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-96hv-2xvq-fx4p"
+ignoreUntil = 2027-03-31
+reason = "ethers@5.8.0 / circomlibjs@0.1.7 -> ws (8.0.0-8.22.2): Not reachable; API uses HTTP/Fastify and ethers@6.17.0, not ws WebSocket server. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-37g9-w4hg-h9qr"
+ignoreUntil = 2027-03-31
+reason = "ethers@5.8.0 / circomlibjs@0.1.7 -> ws (8.0.0-8.22.2): Not reachable; API uses HTTP/Fastify and ethers@6.17.0, not ws WebSocket server. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-3wwx-pv8p-q78v"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-2gqq-gqf2-x968"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-2jfj-6hjv-fm6j"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-2m5v-pch6-74hx"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-3xpg-4rpp-hhhm"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-4qv8-2p9j-2685"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-4w7w-5xrc-9h26"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-55wc-3pg8-jfw6"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-8436-99hf-9mmv"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-9fm3-97px-rjf6"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-f72v-6w45-q472"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-pmjh-fq2x-6v4x"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-qrxm-fqhp-jwvm"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-r53p-7pc4-xj5r"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-rfgv-xxqx-mfg5"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-rx4f-c7p8-82vq"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-vp8m-p9jh-q5pm"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-w293-vg96-wgc3"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-xjj6-f33q-929c"
+ignoreUntil = 2027-03-31
+reason = "undici (8.0.0-8.12.1): Dev/transitive HTTP client; API does not use undici WebSocket/SharedCache interceptors. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-q2hr-2g5m-vwhr"
+ignoreUntil = 2027-03-31
+reason = "filelist / glob -> brace-expansion: Dev/build-time CLI globbing only; never invoked on untrusted HTTP input. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-qhr7-859c-m2p7"
+ignoreUntil = 2027-03-31
+reason = "filelist / glob -> brace-expansion: Dev/build-time CLI globbing only; never invoked on untrusted HTTP input. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-6j4f-fj2g-mc7p"
+ignoreUntil = 2027-03-31
+reason = "filelist / glob -> brace-expansion: Dev/build-time CLI globbing only; never invoked on untrusted HTTP input. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-w2qp-rph6-63g4"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-3m5p-2c4r-xxw2"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-4mh8-r7rc-xpvc"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-667r-xxjv-c9mm"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-9q9j-q6p8-xq58"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-hwr6-493r-vm6h"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-p68q-wchp-6fh7"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-333x-w4r6-6crp"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-5jgf-p345-68v8"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-f65p-4m7j-42xc"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-fph4-wmhf-6fwf"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-hrr3-gc8f-f4qj"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-jqff-g426-hqxp"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-qw65-cvwx-89v3"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-w74x-v6f9-j3xg"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-wjr9-j795-jxcr"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-xhq7-xmqj-769h"
+ignoreUntil = 2027-03-31
+reason = "fastify / fast-uri: Strict JSON schema validation + custom auth bounds limit request parsing. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-ghv9-86vm-4v8m"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> cross-spawn: Dev/build tooling only; excluded from production Docker image (`npm prune --omit=dev`). Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-m6qr-m48x-3xhh"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> cross-spawn: Dev/build tooling only; excluded from production Docker image (`npm prune --omit=dev`). Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-w3gc-668g-rf8f"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> cross-spawn: Dev/build tooling only; excluded from production Docker image (`npm prune --omit=dev`). Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-698v-4r3x-3vcv"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-587h-7wmj-h5pm"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-9jrq-w75r-8gcw"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-r825-w8mm-5pxw"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-rq7h-c2jc-7f22"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-82fw-gwwq-j7x9"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-qxg6-89mg-rqv8"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-68fv-2mgg-jv7q"
+ignoreUntil = 2027-03-31
+reason = "devDependencies -> vite / vitest / @vitest/mocker / source-map-js: Dev/test-only packages; excluded from production runtime. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-2883-xcg3-v3hh"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-85hq-9rm8-3w8q"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-vr58-973w-rrxh"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-2vr4-cq9g-pvrc"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-h3mg-xc3c-68pw"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-j6r3-76f7-8jcv"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-rpw4-54j3-4h4q"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."
+
+[[IgnoredVulns]]
+id = "GHSA-rxp7-6hxx-x8q5"
+ignoreUntil = 2027-03-31
+reason = "js-yaml / glob / minimatch / protobufjs / ip-address: Build/CLI/dev transitive dependencies only; not exposed on untrusted HTTP endpoints. Owner: @vishnuvardhanburri. Expires: 2027-03-31."

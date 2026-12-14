@@ -24,8 +24,6 @@ env:
   ZK_REGISTRY_ADDRESS: ${{ vars.ZK_REGISTRY_ADDRESS }}
   ZK_GATE_MAX_AGE: ${{ vars.ZK_GATE_MAX_AGE || '0' }}
   ZK_VERIFY_API_URL: ${{ vars.ZK_VERIFY_API_URL }}
-  ZK_VERIFY_CLIENT_ID: ${{ secrets.ZK_VERIFY_CLIENT_ID }}
-  ZK_VERIFY_CLIENT_SECRET: ${{ secrets.ZK_VERIFY_CLIENT_SECRET }}
 
 jobs:
   gate:
@@ -93,8 +91,8 @@ jobs:
           registry-address: ${{ env.ZK_REGISTRY_ADDRESS }}
           max-age: ${{ env.ZK_GATE_MAX_AGE }}
           api-url: ${{ env.ZK_VERIFY_API_URL }}
-          client-id: ${{ env.ZK_VERIFY_CLIENT_ID }}
-          client-secret: ${{ env.ZK_VERIFY_CLIENT_SECRET }}
+          client-id: ${{ secrets.ZK_VERIFY_CLIENT_ID }}
+          client-secret: ${{ secrets.ZK_VERIFY_CLIENT_SECRET }}
 
       - name: Gate report
         if: always()

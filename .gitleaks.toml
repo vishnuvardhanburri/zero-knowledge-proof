@@ -37,6 +37,7 @@ paths = [
   "packages/dashboard/data/gatekeeper/2026-08-09-registered.json",
   "packages/dashboard/data/gatekeeper/gate-report-example.json",
   ".gitgate/gate-envelope.json",
+  "packages/circuit-lib/build/claim-auth.manifest.json",
   "packages/circuit-lib/build/merkle-inclusion.manifest.json",
   "packages/circuit-lib/build/poseidon-preimage.manifest.json",
   "CHANGELOG.md",

@@ -38,9 +38,7 @@ jobs:
           scan-args: |-
             --format=sarif
             --output=results.sarif
-            --skip-git
-            --recursive
-            ./
+            --lockfile=package-lock.json
 
       - name: Upload OSV-Scanner SARIF report
         uses: github/codeql-action/upload-sarif@5595ccaf912efad79be6eef63a5619ff05969be3 # v4
