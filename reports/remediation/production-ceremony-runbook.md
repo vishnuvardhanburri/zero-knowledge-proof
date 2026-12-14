@@ -13,10 +13,11 @@
 - **Mandatory Pre- & Post-Contribution Verification:** `snarkjs zkey contribute` does not verify prior contributions in an incoming `.zkey`. `ceremony.mjs contribute` runs `snarkjs zkey verify` on **both** incoming and outgoing `.zkey` files.
 - **Entropy Handling:** `ceremony.mjs contribute` pipes 48 bytes of CSPRNG hex entropy over `stdin` (avoiding `-e=...` process-argument exposure in `ps`), never logs entropy, and never writes it to transcripts. Because JavaScript strings remain in process memory until GC, operators **must** run on isolated single-user hosts.
 
-## 2. Pinned Production Phase-1 PTau
-- **File:** `ppot_0080_12.ptau` (Privacy & Scaling Explorations Perpetual Powers of Tau, 80th contribution, power `12` = 4,096 constraints, sufficient for max 974 constraints)
+## 2. Pinned Production Phase-1 PTau (Power-12 vs. Dev Power-16 Reconciliation)
+- **File:** `ppot_0080_12.ptau` (Privacy & Scaling Explorations Perpetual Powers of Tau, 80th contribution, power `12` = $2^{12} = 4,096$ constraints)
 - **URL:** `https://pse-trusted-setup-ppot.s3.eu-central-1.amazonaws.com/pot28_0080/ppot_0080_12.ptau`
 - **Pinned SHA-256:** `35e163120e724a60853d0dd76ec54037f7c7b00584392255f71a4341d5a05c50`
+- **Constraint Margin Reconciliation:** The three frozen circuits have `240` (`poseidon-preimage`), `974` (`merkle-inclusion`), and `240` (`claim-auth`) constraints. Power `12` ($4,096$ constraints) provides **4.2× headroom** over the largest circuit (`974` constraints). Local dev/CI uses `ptau16_dev.ptau` (power `16` = $65,536$ constraints, matching `CIRCUIT_DEFS.constraints.max` for future circuit growth) solely for automated testing. Any future circuit exceeding `4,096` constraints must upgrade the pinned production PTau to `ppot_0080_14.ptau` or `ppot_0080_16.ptau` with a new pinned SHA-256.
 - `ceremony.mjs` rejects any `.ptau` whose SHA-256 does not match this exact digest.
 
 ## 3. Public Randomness Beacon Specification (`drand` `quicknet`)
@@ -35,12 +36,19 @@
 npm run build -w @zkpe/circuit-lib
 node packages/circuit-lib/scripts/ceremony.mjs init poseidon-preimage ./ppot_0080_12.ptau ./ceremony-out
 
-# 2. Contributors 1..3 (on isolated hosts; verifies incoming & outgoing zkey)
+# 2. Contributors 1..3 (on isolated hosts; verifies incoming & outgoing zkey + signed Ed25519 attestation)
 node packages/circuit-lib/scripts/ceremony.mjs contribute \
   poseidon-preimage ./ppot_0080_12.ptau \
   ./ceremony-out/poseidon-preimage_0000.zkey \
   ./ceremony-out/poseidon-preimage_0001.zkey \
   "contributor-1-<org>"
+node packages/circuit-lib/scripts/ceremony.mjs attest \
+  poseidon-preimage \
+  ./ceremony-out/poseidon-preimage_0000.zkey \
+  ./ceremony-out/poseidon-preimage_0001.zkey \
+  "contributor-1-<org>" \
+  ./operator1-ed25519-priv.pem \
+  ./ceremony-out/poseidon-preimage_0001.attestation.json
 
 # 3. Apply pre-committed drand quicknet beacon (requires >= 3 unique contributors)
 node packages/circuit-lib/scripts/ceremony.mjs beacon \

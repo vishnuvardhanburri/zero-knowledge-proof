@@ -24,7 +24,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey, randomBytes, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -99,13 +99,69 @@ function loadManifest(dir, circuitId) {
   return { path, data: JSON.parse(readFileSync(path, 'utf8')) };
 }
 
-function assertMinContributions(manifestData, min = 3) {
+function canonicalAttestationBytes(att) {
+  return Buffer.from(
+    JSON.stringify({
+      circuitId: att.circuitId,
+      contributor: att.contributor,
+      pubKeySha256: att.pubKeySha256,
+      inZkeySha256: att.inZkeySha256,
+      outZkeySha256: att.outZkeySha256,
+      timestamp: att.timestamp,
+    }),
+    'utf8',
+  );
+}
+
+function verifyAttestation(entry, expectedCircuitId) {
+  if (!entry.attestation) {
+    throw new Error(`contribution "${entry.contributor}" missing signed Ed25519 attestation`);
+  }
+  const att = entry.attestation;
+  if (att.circuitId !== expectedCircuitId || att.contributor !== entry.contributor) {
+    throw new Error(`attestation metadata mismatch for "${entry.contributor}"`);
+  }
+  if (att.inZkeySha256 !== entry.inZkeySha256 || att.outZkeySha256 !== entry.outZkeySha256) {
+    throw new Error(`attestation zkey hash mismatch for "${entry.contributor}"`);
+  }
+  const pubKeyObj = createPublicKey(att.pubKeyPem);
+  const derSha = createHash('sha256')
+    .update(pubKeyObj.export({ type: 'spki', format: 'der' }))
+    .digest('hex');
+  if (derSha !== att.pubKeySha256) {
+    throw new Error(`attestation public key sha256 mismatch for "${entry.contributor}"`);
+  }
+  const ok = cryptoVerify(null, canonicalAttestationBytes(att), pubKeyObj, Buffer.from(att.signatureHex, 'hex'));
+  if (!ok) {
+    throw new Error(`invalid Ed25519 attestation signature for "${entry.contributor}"`);
+  }
+}
+
+function assertMinContributions(manifestData, min = 3, requireAttestations = false, verifyStdout = null) {
   const names = manifestData.contributions.map((c) => c.contributor);
   if (new Set(names).size !== names.length) {
     throw new Error('ceremony manifest contains duplicate contributor identities');
   }
   if (names.length < min) {
     throw new Error(`ceremony requires at least ${min} unique contributions, found ${names.length}`);
+  }
+  if (requireAttestations) {
+    const pubKeys = new Set();
+    for (const c of manifestData.contributions) {
+      verifyAttestation(c, manifestData.circuitId);
+      pubKeys.add(c.attestation.pubKeySha256);
+    }
+    if (pubKeys.size < min) {
+      throw new Error(`ceremony requires at least ${min} distinct Ed25519 operator keys, found ${pubKeys.size}`);
+    }
+  }
+  if (typeof verifyStdout === 'string') {
+    const transcriptContribs = verifyStdout.match(/contribution #\d+:/g) ?? [];
+    if (transcriptContribs.length < manifestData.contributions.length) {
+      throw new Error(
+        `transcript reconciliation failed: snarkjs zkey verify reported ${transcriptContribs.length} contributions, manifest claims ${manifestData.contributions.length}`,
+      );
+    }
   }
 }
 
@@ -147,9 +203,11 @@ switch (cmd) {
   }
 
   case 'contribute': {
-    const [circuitId, ptauPath, inZkey, outZkey, name] = rest;
+    const [circuitId, ptauPath, inZkey, outZkey, name, attestationPath] = rest;
     if (!circuitId || !ptauPath || !inZkey || !outZkey || !name) {
-      throw new Error('usage: ceremony.mjs contribute <circuitId> <ptauFile> <inZkey> <outZkey> <contributorName>');
+      throw new Error(
+        'usage: ceremony.mjs contribute <circuitId> <ptauFile> <inZkey> <outZkey> <contributorName> [attestationJson]',
+      );
     }
     const def = getCircuitDefinition(circuitId);
     verifyPinnedPtau(ptauPath);
@@ -180,15 +238,63 @@ switch (cmd) {
     snarkjs(['zkey', 'verify', r1cs, resolve(ptauPath), resolve(outZkey)]);
     const outZkeySha256 = sha256File(resolve(outZkey));
 
-    manifest.contributions.push({
+    const entry = {
       index: manifest.contributions.length + 1,
       contributor: name,
       inZkeySha256,
       outZkeySha256,
       timestamp: new Date().toISOString(),
-    });
+    };
+    if (attestationPath) {
+      entry.attestation = JSON.parse(readFileSync(resolve(attestationPath), 'utf8'));
+      verifyAttestation(entry, def.id);
+    }
+    manifest.contributions.push(entry);
     writeFileSync(mPath, `${JSON.stringify(manifest, null, 2)}\n`);
     log(`contribution "${name}" verified and recorded in ${mPath}`);
+    break;
+  }
+
+  case 'attest': {
+    const [circuitId, inZkey, outZkey, name, privKeyPemPath, outAttestationPath] = rest;
+    if (!circuitId || !inZkey || !outZkey || !name || !privKeyPemPath || !outAttestationPath) {
+      throw new Error(
+        'usage: ceremony.mjs attest <circuitId> <inZkey> <outZkey> <contributorName> <privKeyPem> <outAttestationJson>',
+      );
+    }
+    const def = getCircuitDefinition(circuitId);
+    const privKey = createPrivateKey(readFileSync(resolve(privKeyPemPath), 'utf8'));
+    const pubKey = createPublicKey(privKey);
+    const pubKeyPem = pubKey.export({ type: 'spki', format: 'pem' }).toString();
+    const pubKeySha256 = createHash('sha256')
+      .update(pubKey.export({ type: 'spki', format: 'der' }))
+      .digest('hex');
+    const att = {
+      circuitId: def.id,
+      contributor: name,
+      pubKeyPem,
+      pubKeySha256,
+      inZkeySha256: sha256File(resolve(inZkey)),
+      outZkeySha256: sha256File(resolve(outZkey)),
+      timestamp: new Date().toISOString(),
+    };
+    const sigHex = cryptoSign(null, canonicalAttestationBytes(att), privKey).toString('hex');
+    const payload = { ...att, signatureHex: sigHex };
+    writeFileSync(resolve(outAttestationPath), `${JSON.stringify(payload, null, 2)}\n`);
+    // Attach to manifest if present in outZkey directory
+    const mPath = manifestFile(dirname(resolve(outZkey)), def.id);
+    if (existsSync(mPath)) {
+      const m = JSON.parse(readFileSync(mPath, 'utf8'));
+      const target = m.contributions.find(
+        (c) => c.contributor === name && c.outZkeySha256 === att.outZkeySha256,
+      );
+      if (target) {
+        verifyAttestation({ ...target, attestation: payload }, def.id);
+        target.attestation = payload;
+        writeFileSync(mPath, `${JSON.stringify(m, null, 2)}\n`);
+      }
+    }
+    log(`signed Ed25519 attestation written to ${outAttestationPath}`);
     break;
   }
 
@@ -264,13 +370,12 @@ switch (cmd) {
     const r1cs = join(BUILD_DIR, `${def.artifactBase}.r1cs`);
     const zkeyDir = dirname(resolve(zkeyPath));
     const { path: mPath, data: manifest } = loadManifest(zkeyDir, def.id);
-    assertMinContributions(manifest, 3);
+    // Mandatory final zkey verification + transcript-to-manifest + Ed25519 attestation enforcement
+    const verifyOut = snarkjs(['zkey', 'verify', r1cs, resolve(ptauPath), resolve(zkeyPath)]);
+    assertMinContributions(manifest, 3, true, verifyOut);
     if (!manifest.beacon || manifest.beacon.chainHash !== DRAND_QUICKNET.chainHash) {
       throw new Error('ceremony manifest missing verified drand quicknet beacon');
     }
-
-    // Mandatory final zkey verification before exporting production artifacts
-    snarkjs(['zkey', 'verify', r1cs, resolve(ptauPath), resolve(zkeyPath)]);
 
     snarkjs(['zkey', 'export', 'verificationkey', resolve(zkeyPath), resolve(outVkey)]);
     const vk = JSON.parse(readFileSync(resolve(outVkey), 'utf8'));
@@ -302,6 +407,6 @@ switch (cmd) {
     break;
   }
 
-  default:
-    throw new Error('usage: ceremony.mjs <init|contribute|beacon|verify|export> ...');
+    default:
+      throw new Error('usage: ceremony.mjs <init|contribute|attest|beacon|verify|export> ...');
 }
